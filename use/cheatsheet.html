@@ -1,299 +1,251 @@
 <!doctype html>
-<html lang="ca">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cheatsheet use.js · sugar.js · behaviors</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>use.js · sugar.js · behaviors — Cheatsheet</title>
 <style>
-  @page { size: A4 landscape; margin: 8mm }
-  :root {
-    --ink: #1b1b1f; --mute: #5b5f66; --paper: #fff; --code: #f3f4f7; --line: #cfd3da;
-    --c1: #1f6feb; --c2: #8250df; --c3: #d1242f; --c4: #1a7f37; --c5: #bc4c00; --c6: #0969a0; --c7: #6e7781;
-  }
-  * { box-sizing: border-box }
-  html { -webkit-print-color-adjust: exact; print-color-adjust: exact }
-  body { margin: 0; background: #e9ebef; color: var(--ink); font: 7.7pt/1.33 "Inter", "Segoe UI", system-ui, sans-serif }
-  .page { width: 297mm; min-height: 210mm; background: var(--paper); margin: 8mm auto; padding: 8mm; box-shadow: 0 2px 12px #0003 }
-  @media print { body { background: none } .page { margin: 0; padding: 0; box-shadow: none; width: auto; min-height: 0; break-after: page } .page:last-child { break-after: auto } }
-
-  header { display: flex; align-items: baseline; gap: 4mm; border-bottom: 2px solid var(--ink); padding-bottom: 1.5mm; margin-bottom: 3mm }
-  header h1 { font-size: 15pt; margin: 0; letter-spacing: -.3px }
-  header p { margin: 0; color: var(--mute); font-size: 7.5pt }
-  header .end { margin-left: auto; text-align: right }
-
-  .cols { column-count: 3; column-gap: 4mm }
-  .card { break-inside: avoid; margin: 0 0 3mm; border: 1px solid var(--line); border-radius: 2mm; overflow: hidden }
-  .card h2 { margin: 0; padding: 1mm 2.2mm; font-size: 8.6pt; color: #fff; letter-spacing: .2px; display: flex; justify-content: space-between }
-  .card h2 small { font-weight: 400; opacity: .85; font-size: 6.8pt }
-  .card .b { padding: 1.6mm 2.2mm }
-  .card.c1 h2 { background: var(--c1) } .card.c2 h2 { background: var(--c2) } .card.c3 h2 { background: var(--c3) }
-  .card.c4 h2 { background: var(--c4) } .card.c5 h2 { background: var(--c5) } .card.c6 h2 { background: var(--c6) } .card.c7 h2 { background: var(--c7) }
-
-  h3 { margin: 1.4mm 0 .6mm; font-size: 7.2pt; text-transform: uppercase; letter-spacing: .5px; color: var(--mute) }
-  h3:first-child { margin-top: 0 }
-  p { margin: 0 0 1mm }
-  ul { margin: 0 0 1mm; padding-left: 3.4mm } li { margin: 0 }
-  code, pre { font: 7pt/1.3 "JetBrains Mono", "Cascadia Mono", ui-monospace, Menlo, monospace }
-  code { background: var(--code); padding: 0 .9mm; border-radius: .8mm }
-  pre { background: var(--code); margin: 0 0 1.2mm; padding: 1.2mm 1.8mm; border-radius: 1mm; white-space: pre-wrap; overflow-wrap: anywhere }
-  pre i { color: #6e7781; font-style: normal }
-  table { width: 100%; border-collapse: collapse; margin: 0 0 1.2mm }
-  td, th { padding: .5mm 1.2mm; vertical-align: top; text-align: left; border-bottom: .5px solid var(--line) }
-  th { font-size: 6.6pt; text-transform: uppercase; letter-spacing: .4px; color: var(--mute) }
-  tr:last-child td { border-bottom: 0 }
-  td:first-child { white-space: nowrap }
-  .tag { display: inline-block; font-size: 6.2pt; padding: 0 1.2mm; border-radius: 1mm; background: var(--ink); color: #fff; vertical-align: 1px }
-  footer { margin-top: 2mm; color: var(--mute); font-size: 6.8pt; display: flex; justify-content: space-between }
+:root{color-scheme:light;--ink:#20252d;--muted:#667085;--line:#e4e7ec;--soft:#f5f7fa;--accent:#3157c8;--accent-soft:#edf2ff;--green:#16794b;--radius:12px}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f8;color:var(--ink);font:15px/1.48 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{width:min(100% - 32px,1040px);margin:32px auto}
+.sheet{background:#fff;border:1px solid var(--line);border-radius:18px;padding:36px 42px;margin:0 auto 24px;box-shadow:0 8px 28px #1720330b}
+header{border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:24px}
+.eyebrow{font-size:.76rem;font-weight:750;letter-spacing:.11em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:clamp(1.8rem,4vw,2.5rem);line-height:1.12;letter-spacing:-.045em;margin:8px 0}
+.lede{color:var(--muted);margin:0}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.meta span,.tag{font-size:.78rem;border:1px solid var(--line);border-radius:999px;padding:4px 9px;color:#475467;background:#fff}
+h2{font-size:1.05rem;letter-spacing:-.015em;margin:24px 0 10px;padding-bottom:7px;border-bottom:1px solid var(--line)}
+h3{font-size:.91rem;margin:17px 0 7px}
+p{margin:7px 0}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.88em}
+code{background:var(--soft);border:1px solid #eaecf0;border-radius:5px;padding:1px 4px;overflow-wrap:anywhere}
+pre{background:#f7f8fa;border:1px solid var(--line);border-radius:9px;padding:11px 14px;line-height:1.45;overflow:auto;margin:8px 0 12px;color:#252b36}
+pre code{padding:0;border:0;background:none;white-space:pre}
+table{width:100%;border-collapse:collapse;font-size:.9rem;margin:8px 0 14px}
+th,td{text-align:left;vertical-align:top;padding:7px 9px;border-bottom:1px solid var(--line)}
+th{font-weight:700;color:#475467;background:#fafbfc}
+td:first-child{white-space:nowrap}
+ul{padding-left:20px;margin:7px 0 12px}
+li{margin:4px 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.panel{border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;min-width:0}
+.panel h3{margin:0 0 6px}
+.note{border-left:3px solid var(--accent);background:var(--accent-soft);padding:9px 12px;border-radius:0 8px 8px 0;color:#344054;margin:12px 0}
+.small{font-size:.83rem;color:var(--muted)}
+footer{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:12px;margin-top:26px;color:var(--muted);font-size:.78rem}
+@media(max-width:680px){main{width:min(100% - 16px,1040px);margin:8px auto}.sheet{padding:24px 18px;border-radius:12px}.grid{grid-template-columns:1fr}td:first-child{white-space:normal}}
+@media print{
+ @page{size:A4;margin:13mm}
+ body{background:#fff;font-size:9.2pt}
+ main{width:auto;margin:0}
+ .sheet{border:0;border-radius:0;box-shadow:none;padding:0;margin:0;break-after:page}
+ .sheet:last-child{break-after:auto}
+ h2{break-after:avoid}
+ pre,table,.panel{break-inside:avoid}
+ a{color:inherit}
+}
 </style>
 </head>
 <body>
-
-<!-- ===================== PÀGINA 1 ===================== -->
-<div class="page">
+<main>
+<section class="sheet">
 <header>
-  <h1>use.js · sugar.js · behaviors</h1>
-  <p>HTML primer · sense compilació · el comportament viu a l'element</p>
-  <p class="end">demo: ixis.app/labs/menut/use</p>
+<div class="eyebrow">Menut · use.js</div>
+<h1>use.js · sugar.js · behaviors</h1>
+<p class="lede">An HTML-first primer · no compilation · behavior lives on the element</p>
+<div class="meta"><span>Cheatsheet · 1 of 2</span><span>Demo: <a href="https://ixis.app/labs/menut/use">ixis.app/labs/menut/use</a></span></div>
 </header>
 
-<div class="cols">
-
-<section class="card c7">
-  <h2>0 · Mapa <small>5 àrees</small></h2>
-  <div class="b">
+<h2>0 · The five-part map</h2>
 <table>
-  <tr><td><b>Loader</b></td><td><code>use.js</code></td><td>connecta <code>[use]</code></td></tr>
-  <tr><td><b>Sugar</b></td><td><code>sugar.js</code></td><td><code>$ .on wait</code>…</td></tr>
-  <tr><td><b>Atributs</b></td><td><code>on.js</code></td><td><code>on:esdev="…"</code></td></tr>
-  <tr><td><b>Behaviors</b></td><td><code>behaviors/*.js</code></td><td><code>use="nom"</code></td></tr>
-  <tr><td><b>Natiu</b></td><td>—</td><td><code>oninput</code>, invokers</td></tr>
+<tr><th>Area</th><th>Module</th><th>Purpose</th></tr>
+<tr><td>Loader</td><td><code>use.js</code></td><td>Connects <code>[use]</code></td></tr>
+<tr><td>Sugar</td><td><code>sugar.js</code></td><td><code>$</code>, <code>.on</code>, <code>wait</code>…</td></tr>
+<tr><td>Attributes</td><td><code>on.js</code></td><td><code>on:event="…"</code></td></tr>
+<tr><td>Behaviors</td><td><code>use/*.js</code></td><td><code>use="name"</code></td></tr>
+<tr><td>Native</td><td>—</td><td><code>oninput</code>, invokers</td></tr>
 </table>
-<pre>index.html
+<pre><code>index.html
 use.js
 sugar.js
-behaviors/
+use/
   on  sortable  filter  sort-table
-  copy  mask  persist   <i>(.js)</i></pre>
-<p>Cal servir per http (no <code>file://</code>).</p>
-  </div>
-</section>
+  copy  mask  persist   (.js)</code></pre>
+<p class="note">Serve over HTTP (or HTTPS), not <code>file://</code>.</p>
 
-<section class="card c1">
-  <h2>1 · use.js <small>loader</small></h2>
-  <div class="b">
-<pre>&lt;script type="module" src="use.js"&gt;&lt;/script&gt;
+<h2>1 · use.js loader</h2>
+<pre><code>&lt;script type="module" src="use.js"&gt;&lt;/script&gt;
 &lt;script type="module" src="use.js"
-        path="./comportaments"&gt;&lt;/script&gt;
+        path="./use"&gt;&lt;/script&gt;
 
 &lt;ul use="sortable"&gt;
-&lt;input use="filter mask persist"&gt;</pre>
+&lt;input use="filter mask persist"&gt;</code></pre>
 <table>
-  <tr><td>Contracte</td><td><code>export default (el, {signal}) =&gt; {}</code></td></tr>
-  <tr><td><code>signal</code></td><td>s'avorta amb <code>unwire</code>; passa-la a <code>addEventListener(…,{signal})</code></td></tr>
-  <tr><td>Arguments</td><td>atributs de l'element (<code>for</code>, <code>mask</code>…)</td></tr>
-  <tr><td><code>use.wire(root)</code></td><td>connecta <code>[use]</code> dins <code>root</code>; torna promesa</td></tr>
-  <tr><td><code>use.unwire(root)</code></td><td>avorta i desconnecta</td></tr>
-  <tr><td>Ordre</td><td>importa tots els mòduls i després executa en ordre del DOM</td></tr>
-  <tr><td>Sense observadors</td><td>contingut nou → <code>use.wire(cont)</code></td></tr>
+<tr><th>Contract</th><td><code>export default (el, {signal}) =&gt; {}</code></td></tr>
+<tr><th><code>signal</code></th><td>Aborted on <code>unwire</code>; pass it to <code>addEventListener(…, {signal})</code>.</td></tr>
+<tr><th>Arguments</th><td>The element's attributes (<code>for</code>, <code>mask</code>…).</td></tr>
+<tr><th><code>use.wire(root)</code></th><td>Connects <code>[use]</code> elements inside <code>root</code>; returns a promise.</td></tr>
+<tr><th><code>use.unwire(root)</code></th><td>Aborts and disconnects.</td></tr>
+<tr><th>Order</th><td>Imports all modules, then executes them in DOM order.</td></tr>
+<tr><th>No observers</th><td>For new content, call <code>use.wire(content)</code>.</td></tr>
 </table>
-  </div>
-</section>
 
-<section class="card c2">
-  <h2>2 · sugar.js <small>selectors</small></h2>
-  <div class="b">
+<h2>2 · sugar.js selectors</h2>
 <table>
-  <tr><td><code>$('#x')</code> <code>$$('li')</code></td><td><code>querySelector</code> / <code>…All</code> (array)</td></tr>
-  <tr><td><code>el.$('.a')</code> <code>el.$$()</code></td><td>dins d'<code>el</code></td></tr>
-  <tr><td><code>this.$('output')</code></td><td>en <code>input</code>/<code>img</code>/<code>hr</code>/<code>br</code> busca des del pare</td></tr>
+<tr><td><code>$('#x')</code> <code>$$('li')</code></td><td><code>querySelector</code> / <code>querySelectorAll</code> (array)</td></tr>
+<tr><td><code>el.$('.a')</code> <code>el.$$()</code></td><td>Query inside <code>el</code>.</td></tr>
+<tr><td><code>this.$('output')</code></td><td>For <code>input</code>/<code>img</code>/<code>hr</code>/<code>br</code>, searches from the parent.</td></tr>
 </table>
 <h3>.on(spec, [selector], fn, [opts])</h3>
-<pre>el.on('click', fn)
-el.on('click', 'button', function(e){})  <i>// delegació</i>
+<pre><code>el.on('click', fn)
+el.on('click', 'button', function(e){})  // delegation
 el.on('click.once.prevent', fn)
 el.on('input.debounce.400', fn)
-el.on('--saluda', fn)   <i>// e.command</i>
-el.on('click', fn, { signal })</pre>
-<table>
-  <tr><td><code>.prevent .stop</code></td><td><code>preventDefault</code> / <code>stopPropagation</code></td></tr>
-  <tr><td><code>.once</code></td><td>una sola vegada</td></tr>
-  <tr><td><code>.self</code></td><td>només si <code>e.target</code> és l'element</td></tr>
-  <tr><td><code>.capture .passive</code></td><td>opcions natives</td></tr>
-  <tr><td><code>.outside</code></td><td>esdeveniments fora de l'element</td></tr>
-  <tr><td><code>.debounce.N</code></td><td>N ms (def. 200); retarda <code>.prevent</code></td></tr>
-</table>
-  </div>
-</section>
+el.on('--greet', fn)                     // e.command
+el.on('click', fn, { signal })</code></pre>
+<div class="grid">
+<div class="panel"><h3>Event modifiers</h3>
+<p><code>.prevent</code> <code>.stop</code> — <code>preventDefault</code> / <code>stopPropagation</code></p>
+<p><code>.once</code> — only once</p>
+<p><code>.self</code> — only when <code>e.target</code> is the element</p>
+<p><code>.capture</code> <code>.passive</code> — native options</p>
+<p><code>.outside</code> — events outside the element</p></div>
+<div class="panel"><h3>Debounce</h3>
+<p><code>.debounce.N</code> — N milliseconds (default 200); delays <code>.prevent</code>.</p></div>
+</div>
 
-<section class="card c2">
-  <h2>2 · sugar.js <small>utilitats</small></h2>
-  <div class="b">
+<h2>2 · sugar.js utilities</h2>
 <table>
-  <tr><td><code>await wait(500)</code></td><td>dorm 500 ms</td></tr>
-  <tr><td><code>await wait(el,'evt')</code></td><td>pròxim esdeveniment</td></tr>
-  <tr><td><code>await wait(el)</code></td><td>animacions/transicions en curs</td></tr>
-  <tr><td><code>debounce(fn, ms=200)</code></td><td>funció amb retard</td></tr>
-  <tr><td><code>await transition(fn)</code></td><td>View Transition, o directe</td></tr>
-  <tr><td><code>el.take('on')</code></td><td>classe a <code>el</code>, fora dels germans</td></tr>
+<tr><td><code>await wait(500)</code></td><td>Sleep for 500 ms.</td></tr>
+<tr><td><code>await wait(el, 'evt')</code></td><td>Wait for the next event.</td></tr>
+<tr><td><code>await wait(el)</code></td><td>Wait for ongoing animations/transitions.</td></tr>
+<tr><td><code>debounce(fn, ms=200)</code></td><td>Return a debounced function.</td></tr>
+<tr><td><code>await transition(fn)</code></td><td>Run a View Transition, or call directly as a fallback.</td></tr>
+<tr><td><code>el.take('on')</code></td><td>Apply a class to <code>el</code>, removing it from siblings.</td></tr>
 </table>
-<p>Globals: <code>$ $$ wait debounce transition</code>. No <code>_</code> (és de <code>templates.js</code>).</p>
-  </div>
-</section>
+<p class="small">Globals: <code>$</code>, <code>$$</code>, <code>wait</code>, <code>debounce</code>, <code>transition</code>. No <code>_</code> (that belongs to <code>templates.js</code>).</p>
 
-<section class="card c3">
-  <h2>3 · on.js <small>listeners en atribut</small></h2>
-  <div class="b">
-<pre>&lt;ul use="sortable on" on:sorted="out(e)"&gt;
+<h2>3 · on.js attribute listeners</h2>
+<pre><code>&lt;ul use="sortable on" on:sorted="out(e)"&gt;
 &lt;input use="filter on" on:filtered="out(e)"&gt;
 &lt;button use="on" on:click.once="alert(1)"&gt;
-&lt;div use="on" on:--saluda="out(e.source)"&gt;
+&lt;div use="on" on:--greet="out(e.source)"&gt;
 &lt;input use="on" on:input.debounce.400="q(this.value)"&gt;
-&lt;button use="on" on:click="await wait(800); out('ok')"&gt;</pre>
+&lt;button use="on" on:click="await wait(800); out('ok')"&gt;</code></pre>
 <ul>
-  <li><code>e</code> = esdeveniment · <code>this</code> = element · <code>await</code> a dalt de tot</li>
-  <li>Noms i modificadors com a sugar; <code>=</code> no val en atribut: <code>debounce.400</code></li>
-  <li>CSP: <code>unsafe-eval</code> · importa <code>../sugar.js</code></li>
+<li><code>e</code> = event · <code>this</code> = element · top-level <code>await</code> is supported.</li>
+<li>Names and modifiers follow sugar.js; <code>=</code> is not valid in an attribute: use <code>debounce.400</code>.</li>
+<li>CSP: requires <code>unsafe-eval</code> · imports <code>../sugar.js</code>.</li>
 </ul>
-  </div>
+<footer><span>Weblin · Menut · use.js</span><span>Page 1 / 2</span></footer>
 </section>
 
-<section class="card c4">
-  <h2>4 · Behaviors <small>resum</small></h2>
-  <div class="b">
-<table>
-  <tr><th>Nom</th><th>Atributs</th><th>Emet · ganxo CSS</th></tr>
-  <tr><td><code>sortable</code></td><td><code>handle</code></td><td><code>sorted</code> · <code>[dragging] [grabbed]</code></td></tr>
-  <tr><td><code>filter</code></td><td><code>for="#id"</code></td><td><code>filtered</code> · <code>[hidden]</code></td></tr>
-  <tr><td><code>sort-table</code></td><td><code>data-type="num"</code> <code>data-sort</code></td><td><code>th[aria-sort]</code></td></tr>
-  <tr><td><code>copy</code></td><td><code>for</code> | <code>text</code></td><td><code>copied</code> · <code>[copied]</code></td></tr>
-  <tr><td><code>mask</code></td><td><code>mask</code> <code>upper</code></td><td><code>[complete]</code> <code>:invalid</code></td></tr>
-  <tr><td><code>persist</code></td><td><code>id|name|key</code> <code>store</code></td><td>dispara <code>input</code>/<code>change</code></td></tr>
-</table>
-  </div>
-</section>
-
-</div>
-<footer><span>Pàgina 1 de 2</span><span>Weblin · Menut · use.js</span></footer>
-</div>
-
-<!-- ===================== PÀGINA 2 ===================== -->
-<div class="page">
+<section class="sheet">
 <header>
-  <h1>Behaviors en detall · natiu · propi</h1>
-  <p>Mateixes àrees, amb els detalls de cada peça</p>
-  <p class="end">demo: ixis.app/labs/menut/use</p>
+<div class="eyebrow">Menut · use.js</div>
+<h1>Behaviors · native · custom</h1>
+<p class="lede">The same areas, with the details of each piece</p>
+<div class="meta"><span>Cheatsheet · 2 of 2</span><span>Demo: <a href="https://ixis.app/labs/menut/use">ixis.app/labs/menut/use</a></span></div>
 </header>
 
-<div class="cols">
-
-<section class="card c4">
-  <h2>sortable</h2>
-  <div class="b">
-<pre>&lt;ul use="sortable" handle=".grip"&gt;
-&lt;button commandfor="llista" command="--shuffle"&gt;</pre>
-<ul>
-  <li>Fills directes; els nous es fan enfocables sols.</li>
-  <li>Ratolí, tàctil, llapis (llindar 5 px); llista i graella.</li>
-  <li><b>Teclat:</b> Espai/Intro agafa · fletxes/Inici/Fi mouen · Espai/Intro deixa · Esc cancel·la.</li>
-  <li>Sense <code>handle</code> no arrossega des de camps/botons/enllaços.</li>
-  <li>Comandes: <code>--reverse</code> <code>--shuffle</code>. Animació 160 ms; respecta <code>prefers-reduced-motion</code>.</li>
-</ul>
-  </div>
-</section>
-
-<section class="card c4">
-  <h2>filter · sort-table</h2>
-  <div class="b">
-<pre>&lt;input use="filter" for="#gent"&gt;
-&lt;table id="gent" use="sort-table"&gt;
-  &lt;th data-type="num"&gt;  &lt;td data-sort="2026-03-01"&gt;</pre>
-<ul>
-  <li>Filtre sense accents ni majúscules; totes les paraules han de coincidir; en taula filtra el <code>&lt;tbody&gt;</code>.</li>
-  <li>Ordre: clic o Intro/Espai al <code>&lt;th&gt;</code>; <code>Intl.Collator</code> natural segons <code>lang</code>.</li>
-  <li><code>num</code>: milers i decimals segons <code>lang</code> (<code>1.250,5</code> en <code>ca</code>).</li>
-</ul>
-  </div>
-</section>
-
-<section class="card c4">
-  <h2>copy · mask</h2>
-  <div class="b">
-<pre>&lt;button use="copy" for="#codi"&gt;
-&lt;button use="copy" text="hola@x.org"&gt;
-&lt;input use="mask" mask="AA00 0000 0000" upper&gt;</pre>
+<h2>4 · Behaviors at a glance</h2>
 <table>
-  <tr><td><code>0</code></td><td>xifra</td></tr>
-  <tr><td><code>A</code></td><td>lletra</td></tr>
-  <tr><td><code>*</code></td><td>lletra o xifra</td></tr>
-  <tr><td>altre</td><td>literal</td></tr>
+<tr><th>Name</th><th>Attributes</th><th>Emits · CSS hook</th></tr>
+<tr><td><code>sortable</code></td><td><code>handle</code></td><td><code>sorted</code> · <code>[dragging]</code> <code>[grabbed]</code></td></tr>
+<tr><td><code>filter</code></td><td><code>for="#id"</code></td><td><code>filtered</code> · <code>[hidden]</code></td></tr>
+<tr><td><code>sort-table</code></td><td><code>data-type="num"</code> <code>data-sort</code></td><td><code>th[aria-sort]</code></td></tr>
+<tr><td><code>copy</code></td><td><code>for</code> or <code>text</code></td><td><code>copied</code> · <code>[copied]</code></td></tr>
+<tr><td><code>mask</code></td><td><code>mask</code> <code>upper</code></td><td><code>[complete]</code> <code>:invalid</code></td></tr>
+<tr><td><code>persist</code></td><td><code>id</code> | <code>name</code> | <code>key</code>, <code>store</code></td><td>Dispatches <code>input</code>/<code>change</code></td></tr>
 </table>
-<p><code>mask</code>: posa <code>maxlength</code>, <code>inputmode</code>, <code>[complete]</code> i validesa «Incomplet»; conserva el cursor. <code>copy</code>: https o <code>localhost</code>.</p>
-  </div>
-</section>
 
-<section class="card c5">
-  <h2>persist</h2>
-  <div class="b">
-<pre>&lt;input id="cerca" use="persist"&gt;
-&lt;form id="perfil" use="persist"&gt;
-&lt;details id="ajuda" use="persist"&gt;
-&lt;ul id="prio" use="sortable persist"&gt;  <i>// fills amb id</i></pre>
+<h2>sortable</h2>
+<pre><code>&lt;ul use="sortable" handle=".grip"&gt;
+&lt;button commandfor="list" command="--shuffle"&gt;</code></pre>
+<ul>
+<li>Direct children; newly added children become focusable automatically.</li>
+<li>Mouse, touch, and stylus (5 px threshold); supports lists and grids.</li>
+<li>Keyboard: Space/Enter grabs · Arrow/Home/End moves · Space/Enter drops · Esc cancels.</li>
+<li>Without <code>handle</code>, dragging does not start from fields, buttons, or links.</li>
+<li>Commands: <code>--reverse</code>, <code>--shuffle</code>. Animation: 160 ms; respects <code>prefers-reduced-motion</code>.</li>
+</ul>
+
+<h2>filter · sort-table</h2>
+<pre><code>&lt;input use="filter" for="#people"&gt;
+&lt;table id="people" use="sort-table"&gt;
+  &lt;th data-type="num"&gt;  &lt;td data-sort="2026-03-01"&gt;</code></pre>
+<ul>
+<li>Filtering ignores accents and case; all words must match. In tables, it filters <code>&lt;tbody&gt;</code>.</li>
+<li>Sort by clicking a <code>&lt;th&gt;</code> or pressing Enter/Space; natural sorting uses <code>Intl.Collator</code> and the page's <code>lang</code>.</li>
+<li><code>num</code>: parses thousands and decimals according to <code>lang</code> (for example, <code>1,250.5</code> in <code>en</code>).</li>
+</ul>
+
+<h2>copy · mask</h2>
+<pre><code>&lt;button use="copy" for="#code"&gt;
+&lt;button use="copy" text="hello@example.org"&gt;
+&lt;input use="mask" mask="AA00 0000 0000" upper&gt;</code></pre>
 <table>
-  <tr><td>camp</td><td>valor · checked · radio marcat · select múltiple</td></tr>
-  <tr><td><code>&lt;form&gt;</code></td><td>camps amb <code>name</code>; mai <code>password</code>/<code>file</code>; <code>reset</code> esborra</td></tr>
-  <tr><td><code>&lt;details&gt;</code></td><td><code>open</code></td></tr>
-  <tr><td>contenidor</td><td>ordre dels fills (per <code>id</code>)</td></tr>
-  <tr><td><code>contenteditable</code></td><td>text</td></tr>
+<tr><td><code>0</code></td><td>Digit</td></tr>
+<tr><td><code>A</code></td><td>Letter</td></tr>
+<tr><td><code>*</code></td><td>Letter or digit</td></tr>
+<tr><td>Other</td><td>Literal character</td></tr>
 </table>
-<p>Clau <code>persist:&lt;ruta&gt;#&lt;id|name&gt;</code>; <code>key="tema"</code> la comparteix entre pàgines; <code>store="session"</code>. En restaurar dispara <code>input</code>/<code>change</code> reals un cop connectat tot.</p>
-  </div>
-</section>
+<p><code>mask</code> sets <code>maxlength</code>, <code>inputmode</code>, <code>[complete]</code>, and “Incomplete” validity; it preserves the cursor. <code>copy</code> requires HTTPS or <code>localhost</code>.</p>
 
-<section class="card c6">
-  <h2>Natiu, sense JS</h2>
-  <div class="b">
-<pre>&lt;form oninput="total.value =
-   (preu.value * unitats.value).toFixed(2)"&gt;
-  &lt;input name="preu"&gt; &lt;input name="unitats"&gt;
-  &lt;input name="iva" type="range"
+<h2>persist</h2>
+<pre><code>&lt;input id="search" use="persist"&gt;
+&lt;form id="profile" use="persist"&gt;
+&lt;details id="help" use="persist"&gt;
+&lt;ul id="priority" use="sortable persist"&gt;  // children need ids</code></pre>
+<table>
+<tr><th>Element / field</th><th>Persisted value</th></tr>
+<tr><td>Field</td><td><code>value</code>, <code>checked</code>, selected radio, multiple select</td></tr>
+<tr><td><code>&lt;form&gt;</code></td><td>Controls with <code>name</code>; never <code>password</code>/<code>file</code>. Reset clears storage.</td></tr>
+<tr><td><code>&lt;details&gt;</code></td><td><code>open</code></td></tr>
+<tr><td>Container</td><td>Child order (by <code>id</code>)</td></tr>
+<tr><td><code>contenteditable</code></td><td>Text</td></tr>
+</table>
+<p>Key: <code>persist:&lt;path&gt;#&lt;id|name&gt;</code>. <code>key="theme"</code> shares the key across pages; <code>store="session"</code> uses session storage. On restore, dispatches real <code>input</code>/<code>change</code> events once everything is connected.</p>
+
+<h2>Native, no JavaScript</h2>
+<pre><code>&lt;form oninput="total.value =
+   (price.value * quantity.value).toFixed(2)"&gt;
+  &lt;input name="price"&gt; &lt;input name="quantity"&gt;
+  &lt;input name="tax" type="range"
     oninput="this.$('output').value = this.value"&gt;
   &lt;output&gt;21&lt;/output&gt;
   &lt;output name="total"&gt;&lt;/output&gt;
-&lt;/form&gt;</pre>
-<ul>
-  <li>Camps i <code>&lt;output&gt;</code> es citen pel <code>name</code>. No posis <code>&lt;p&gt;</code> dins d'una <code>&lt;label&gt;</code>.</li>
-</ul>
+&lt;/form&gt;</code></pre>
+<ul><li>Form controls and <code>&lt;output&gt;</code> are addressable by <code>name</code>. Do not put a <code>&lt;p&gt;</code> inside a <code>&lt;label&gt;</code>.</li></ul>
+
 <h3>Invokers</h3>
-<pre>&lt;button commandfor="dlg" command="show-modal"&gt;
-&lt;button commandfor="x" command="--meva"&gt;</pre>
-<p>Comanda pròpia = <code>--nom</code>; arriba com a <code>command</code> a l'element destinatari (<code>e.command</code>, <code>e.source</code>). Chrome 135+ · Firefox 144+ · Safari 26.2+.</p>
+<pre><code>&lt;button commandfor="dlg" command="show-modal"&gt;
+&lt;button commandfor="x" command="--custom"&gt;</code></pre>
+<p>A custom command is <code>--name</code>; it arrives on the target element as <code>command</code> (<code>e.command</code>, <code>e.source</code>). Chrome 135+ · Firefox 144+ · Safari 26.2+.</p>
 <table>
-  <tr><td>Dins d'un behavior</td><td><code>el.addEventListener('command', …)</code></td></tr>
-  <tr><td>A l'HTML</td><td><code>on:--meva="…"</code></td></tr>
-  <tr><td>En JS</td><td><code>$('#x').on('--meva', fn)</code></td></tr>
+<tr><td>Inside a behavior</td><td><code>el.addEventListener('command', …)</code></td></tr>
+<tr><td>In HTML</td><td><code>on:--custom="…"</code></td></tr>
+<tr><td>In JS</td><td><code>$('#x').on('--custom', fn)</code></td></tr>
 </table>
-  </div>
-</section>
 
-<section class="card c3">
-  <h2>Esdeveniments emesos</h2>
-  <div class="b">
+<h2>Emitted events</h2>
 <table>
-  <tr><th>Esdev.</th><th>Qui</th><th><code>detail</code></th></tr>
-  <tr><td><code>sorted</code></td><td>sortable</td><td><code>{item, from, to}</code> · amb comanda <code>{item:null, command}</code></td></tr>
-  <tr><td><code>filtered</code></td><td>filter</td><td><code>{shown, total}</code></td></tr>
-  <tr><td><code>copied</code></td><td>copy</td><td><code>{text}</code></td></tr>
-  <tr><td><code>input change</code></td><td>persist</td><td>reals, en restaurar</td></tr>
-  <tr><td><code>command</code></td><td>commandfor</td><td><code>e.command e.source</code></td></tr>
+<tr><th>Event</th><th>Source</th><th><code>detail</code></th></tr>
+<tr><td><code>sorted</code></td><td>sortable</td><td><code>{item, from, to}</code> · with a command: <code>{item:null, command}</code></td></tr>
+<tr><td><code>filtered</code></td><td>filter</td><td><code>{shown, total}</code></td></tr>
+<tr><td><code>copied</code></td><td>copy</td><td><code>{text}</code></td></tr>
+<tr><td><code>input change</code></td><td>persist</td><td>Real events, on restore</td></tr>
+<tr><td><code>command</code></td><td>commandfor</td><td><code>e.command</code>, <code>e.source</code></td></tr>
 </table>
-<p>No existeix <code>onsorted=""</code>: usa <code>on:sorted</code>, <code>.on()</code> o <code>addEventListener</code>.</p>
-  </div>
-</section>
+<p class="small">There is no <code>onsorted=""</code>: use <code>on:sorted</code>, <code>.on()</code>, or <code>addEventListener</code>.</p>
 
-<section class="card c1">
-  <h2>Behavior propi</h2>
-  <div class="b">
-<pre><i>// behaviors/autosize.js → &lt;textarea use="autosize"&gt;</i>
+<h2>Custom behavior</h2>
+<pre><code>// use/autosize.js → &lt;textarea use="autosize"&gt;
 export default (el, { signal }) =&gt; {
   const fit = () =&gt; {
     el.style.height = 'auto'
@@ -303,35 +255,28 @@ export default (el, { signal }) =&gt; {
   fit()
   signal.addEventListener('abort',
     () =&gt; (el.style.height = ''))
-}</pre>
+}</code></pre>
 <ul>
-  <li>Escolta només el seu element; mai <code>document.addEventListener</code>.</li>
-  <li>Eixida: <code>CustomEvent</code> amb <code>bubbles: true</code>. Estat: atributs (<code>[grabbed]</code>).</li>
-  <li>Si restaura estat, dispara els esdeveniments amb <code>setTimeout</code>.</li>
+<li>Listen only on the element itself; never use <code>document.addEventListener</code>.</li>
+<li>Emit <code>CustomEvent</code> with <code>bubbles: true</code>. State is expressed through attributes (for example, <code>[grabbed]</code>).</li>
+<li>If restoring state, dispatch events with <code>setTimeout</code>.</li>
 </ul>
-  </div>
-</section>
 
-<section class="card c7">
-  <h2>Quan usar què <small>i límits</small></h2>
-  <div class="b">
+<h2>When to use what · limitations</h2>
 <table>
-  <tr><td>El navegador ho fa</td><td>natiu (<code>details</code>, <code>dialog</code>, <code>oninput</code>, invokers)</td></tr>
-  <tr><td>Una línia, un element</td><td><code>on:</code> / <code>onclick=""</code></td></tr>
-  <tr><td>Reutilitzable amb neteja</td><td>behavior</td></tr>
-  <tr><td>Dades reactives</td><td>Menut</td></tr>
+<tr><th>Need</th><th>Use</th></tr>
+<tr><td>The browser already does it</td><td>Native HTML (<code>details</code>, <code>dialog</code>, <code>oninput</code>, invokers)</td></tr>
+<tr><td>One line, one element</td><td><code>on:</code> / <code>onclick=""</code></td></tr>
+<tr><td>Reusable behavior with cleanup</td><td>Behavior</td></tr>
+<tr><td>Reactive data</td><td>Menut</td></tr>
 </table>
 <ul>
-  <li>CSP: <code>unsafe-eval</code> (<code>on.js</code>) / <code>unsafe-inline</code> (<code>on…=""</code>).</li>
-  <li><code>persist</code> és <code>localStorage</code> en clar: res de sensible.</li>
-  <li>Provat en Chromium real; <b>no</b> en tàctil real, Firefox ni Safari.</li>
+<li>CSP: <code>unsafe-eval</code> for <code>on.js</code> / <code>unsafe-inline</code> for <code>on…=""</code>.</li>
+<li><code>persist</code> stores data in plain-text <code>localStorage</code>: do not store sensitive information.</li>
+<li>Tested in real Chromium; not yet tested on real touch devices, Firefox, or Safari.</li>
 </ul>
-  </div>
+<footer><span>Weblin · Menut · use.js</span><span>Page 2 / 2</span></footer>
 </section>
-
-</div>
-<footer><span>Pàgina 2 de 2</span><span>Weblin · Menut · use.js</span></footer>
-</div>
-
+</main>
 </body>
 </html>
