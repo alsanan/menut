@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>use.js — proves</title>
+<style>
+  :root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif }
+  body { max-width: 52rem; margin: 2rem auto; padding: 0 1rem }
+  h2 { margin-top: 2.5rem; border-bottom: 1px solid #8884 }
+  code { background: #8882; padding: .1em .3em; border-radius: 3px }
+  section > p { opacity: .75; margin: .3rem 0 .8rem }
+
+  /* sortable */
+  [use~=sortable] { list-style: none; padding: 0; display: grid; gap: .4rem }
+  [use~=sortable] > * { padding: .5rem .8rem; border: 1px solid #8886; border-radius: 6px; background: Canvas; cursor: grab; user-select: none }
+  [use~=sortable] > [dragging] { opacity: .5; outline: 2px dashed currentColor }
+  [use~=sortable] > [grabbed] { outline: 3px solid Highlight; box-shadow: 0 4px 12px #0004 }
+  .grip { cursor: grab; margin-right: .6rem; opacity: .6 }
+  #cards { grid-template-columns: repeat(4, 1fr) }
+
+  /* table */
+  table { border-collapse: collapse; width: 100% }
+  th, td { border-bottom: 1px solid #8884; padding: .35rem .6rem; text-align: left }
+  th { cursor: pointer }
+  th[aria-sort=ascending]::after { content: " ▲" }
+  th[aria-sort=descending]::after { content: " ▼" }
+  input:not([type=checkbox]):not([type=radio]) { padding: .4rem .6rem; width: 100%; box-sizing: border-box; margin-bottom: .6rem }
+
+  #log { background: #8885; padding: .6rem; height: 9rem; overflow: auto; font: 13px/1.4 ui-monospace, monospace; margin: 0;position:fixed;top:1rem;right:1rem; }
+  button { padding: .3rem .8rem }
+  [use~=copy][copied]::after { content: " ✓" }
+  [use~=mask][complete] { outline: 2px solid seagreen }
+  [use~=mask]:invalid { outline: 2px solid crimson }
+  label { display: block; margin: .4rem 0 }
+  label input:not([type=checkbox]):not([type=radio]), label select { width: auto; margin: 0 0 0 .4rem }
+  output { font-weight: 700 }
+  #tabs button.on { background: Highlight; color: HighlightText }
+  #zona { padding: 1rem; border: 1px dashed #8888; margin: .5rem 0 }
+  pre.code { background: #8881; padding: .6rem; overflow: auto }
+  dialog { border-radius: 8px }
+  .row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center }
+</style>
+</head>
+<body>
+
+<h1>use.js — proves</h1>
+<p>Cada comportament viu a l'element que l'usa: <code>use="…"</code>, <code>on:esdeveniment="…"</code> o un <code>onclick=""</code>/<code>oninput=""</code> natiu. L'únic script de la pàgina és el que mostra el registre i el que detecta els invokers. Serveix la carpeta per http (els mòduls no carreguen des de <code>file://</code>).</p>
+
+<h2>Registre d'esdeveniments</h2>
+<pre id="log">(buit)</pre>
+<script>
+  // Infraestructura del registre (compartida): out("text") o out(esdeveniment)
+  const log = document.getElementById('log'); let n = 0
+  function out(x) {
+    if (!n++) log.textContent = ''
+    if (x instanceof Event) {
+      const d = x.detail
+      x = x.type === 'sorted' ? (d.item ? `sorted   "${d.item.textContent.trim().slice(0, 20)}"  ${d.from} → ${d.to}` : `sorted   (${d.command})`)
+        : x.type === 'filtered' ? `filtered ${d.shown}/${d.total}` : x.type
+    }
+    log.textContent += x + '\n'; log.scrollTop = 1e9
+  }
+</script>
+
+<h2>sortable — llista</h2>
+<section>
+  <p>Arrossega, o tabula fins a un element: Espai/Intro l'agafa, fletxes/Inici/Fi el mouen, Espai el deixa, Esc cancel·la.</p>
+  <ul id="llista" use="sortable on" on:sorted="out(e)">
+    <li>Element A</li><li>Element B</li><li>Element C</li><li>Element D</li><li>Element E</li>
+  </ul>
+  <button onclick="const l = this.previousElementSibling; l.insertAdjacentHTML('beforeend', '<li>Nou ' + (l.children.length + 1) + '</li>')">Afegeix element (sense re-wire)</button>
+</section>
+
+<h2>sortable — amb <code>handle</code></h2>
+<section>
+  <p>Només s'arrossega des de ⠿. El text i l'<code>&lt;input&gt;</code> no activen el drag.</p>
+  <ul use="sortable on" handle=".grip" on:sorted="out(e)">
+    <li><span class="grip">⠿</span><input value="Tasca 1" style="width:auto;margin:0"></li>
+    <li><span class="grip">⠿</span><input value="Tasca 2" style="width:auto;margin:0"></li>
+    <li><span class="grip">⠿</span><input value="Tasca 3" style="width:auto;margin:0"></li>
+  </ul>
+</section>
+
+<h2>sortable — graella (horitzontal)</h2>
+<section>
+  <ul use="sortable" id="cards">
+    <li>1</li><li>2</li><li>3</li><li>4</li><li>5</li><li>6</li><li>7</li><li>8</li>
+  </ul>
+</section>
+
+<h2>filter + sort-table</h2>
+<section>
+  <p>Escriu «arbre» (troba «Àrbre»), o «casa 10». Clica les capçaleres; «Data» usa <code>data-sort</code>.</p>
+  <input id="q" use="filter persist on" for="#gent" on:filtered="out(e)" placeholder="Filtra…" type="search">
+  <table id="gent" use="sort-table">
+    <thead><tr><th>Nom</th><th data-type="num">Preu (€)</th><th>Data</th></tr></thead>
+    <tbody>
+      <tr><td>Àrbre</td><td>10,5</td><td data-sort="2026-03-01">1 de març</td></tr>
+      <tr><td>cas</td><td>2</td><td data-sort="2025-12-24">24 de desembre</td></tr>
+      <tr><td>Bé</td><td>30</td><td data-sort="2026-01-15">15 de gener</td></tr>
+      <tr><td>Ou</td><td>100</td><td data-sort="2024-07-04">4 de juliol</td></tr>
+      <tr><td>Casa 2</td><td>9</td><td data-sort="2026-11-30">30 de novembre</td></tr>
+      <tr><td>Casa 10</td><td>1.250</td><td data-sort="2026-06-10">10 de juny</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<h2>copy</h2>
+<section>
+  <pre class="code" id="codi">bun create weblin projecte && cd projecte</pre>
+  <div class="row">
+    <button use="copy on" for="#codi" on:copied="out('copiat')">Copia el bloc</button>
+    <button use="copy" text="hola@exemple.org">Copia un text fix</button>
+    <input placeholder="Aquí pots comprovar el porta-retalls">
+  </div>
+</section>
+
+<h2>mask</h2>
+<section>
+  <p><code>0</code> xifra, <code>A</code> lletra, <code>*</code> ambdós. Verd = complet, roig = incomplet.</p>
+  <label>Telèfon <input use="mask" mask="000 00 00 00"></label>
+  <label>IBAN <input use="mask" mask="AA00 0000 0000 0000 0000 0000" upper size="30"></label>
+  <label>Codi postal <input use="mask" mask="00000"></label>
+  <label>Data <input use="mask" mask="00/00/0000" placeholder="dd/mm/aaaa"></label>
+</section>
+
+<h2>persist</h2>
+<section>
+  <p>Canvia coses i <b>recarrega la pàgina</b>. El filtre de la taula de dalt també es recorda i, en restaurar-se, filtra sol.</p>
+  <form id="perfil" use="persist">
+    <label>Nom <input name="nom"></label>
+    <label>Ciutat <select name="ciutat"><option>València</option><option>Alacant</option><option>Castelló</option></select></label>
+    <label><input type="checkbox" name="avis" value="1"> Vull rebre avisos</label>
+    <label>Mida:
+      <input type="radio" name="mida" value="s"> S
+      <input type="radio" name="mida" value="m" checked> M
+      <input type="radio" name="mida" value="l"> L</label>
+    <label>Contrasenya (mai es guarda) <input type="password" name="pw"></label>
+    <label>Nota <textarea name="nota" rows="2"></textarea></label>
+    <button type="reset">Reinicia (esborra també el guardat)</button>
+  </form>
+  <details id="ajuda" use="persist"><summary>Ajuda (obert/tancat es recorda)</summary><p>Contingut de l'ajuda.</p></details>
+  <p>Ordre guardat (<code>use="sortable persist"</code>, cada fill amb <code>id</code>):</p>
+  <ul use="sortable persist" id="prioritats">
+    <li id="p1">Prioritat 1</li><li id="p2">Prioritat 2</li><li id="p3">Prioritat 3</li><li id="p4">Prioritat 4</li>
+  </ul>
+</section>
+
+<h2>form oninput reactiu</h2>
+<section>
+  <p>Sense cap JS a part: el <code>oninput</code> natiu i un <code>&lt;output&gt;</code>. Dins l'atribut, els camps es refereixen pel <code>name</code>; i <code>this.$()</code> (sugar.js) busca des del pare quan <code>this</code> és un <code>&lt;input&gt;</code>.</p>
+  <form id="pressupost" oninput="total.value = (preu.value * unitats.value * (1 + iva.value / 100)).toFixed(2)">
+    <label>Preu <input name="preu" type="number" value="10" step="any"></label>
+    <label>Unitats <input name="unitats" type="number" value="1" min="0"></label>
+    <label>IVA % <input name="iva" type="range" value="21" min="0" max="25" oninput="this.$('output').value = this.value + ' %'"> <output>21 %</output></label>
+    <p>Total: <output name="total" for="preu unitats iva">12.10</output> €</p>
+  </form>
+  <form id="temp" oninput="f.value = c.value+'ºC='+(c.value * 9 / 5 + 32).toFixed(1)">
+    <label>°C <input name="c" type="range" value="20"></label>
+    <p><output name="f">68.0</output> °F</p>
+  </form>
+</section>
+
+<h2>commands personalitzats <code>--</code></h2>
+<section>
+  <p>Invokers natius (<code>commandfor</code>/<code>command</code>). Cal navegador amb suport: <b id="suport">?</b><script>document.currentScript.previousElementSibling.textContent = 'commandForElement' in HTMLButtonElement.prototype ? 'sí' : 'NO (cal Chrome 135+, Firefox 144+, Safari 26.2+)'</script></p>
+  <p>1) El behavior escolta el seu propi element: <code>sortable</code> entén <code>--reverse</code> i <code>--shuffle</code>.</p>
+  <ul id="cmdlist" use="sortable on" on:sorted="out(e)"><li>Un</li><li>Dos</li><li>Tres</li><li>Quatre</li></ul>
+  <div class="row">
+    <button commandfor="cmdlist" command="--reverse">Inverteix</button>
+    <button commandfor="cmdlist" command="--shuffle">Barreja</button>
+  </div>
+  <p>2) Comandes natives:</p>
+  <button commandfor="dlg" command="show-modal">Obri el diàleg</button>
+  <dialog id="dlg" closedby="any"><p>Hola!</p><button commandfor="dlg" command="close">Tanca</button></dialog>
+  <p>3) Comanda pròpia, captada a l'element destinatari amb <code>on:--saluda</code>:</p>
+  <div id="salut" class="row" use="on" on:--saluda="out('--saluda des de «' + e.source.textContent + '»')">
+    <button commandfor="salut" command="--saluda">Saluda</button>
+    <button commandfor="salut" command="--saluda">Saluda (un altre botó)</button>
+  </div>
+</section>
+
+<h2>sugar.js — <code>$</code>, <code>.on</code>, <code>wait</code>…</h2>
+<section>
+  <div class="row">
+    <button id="s-once" use="on" on:click.once="out('click.once: només una vegada')">on:click.once</button>
+    <button id="s-wait" use="on" on:click="out('espera…'); await wait(800); out('…800 ms després')">await wait(800)</button>
+    <input id="s-deb" use="on" on:input.debounce.400="out('debounce: ' + this.value)" placeholder="Escriu ràpid (debounce.400)" style="width:auto;margin:0">
+  </div>
+  <div id="tabs" class="row" style="margin:.8rem 0">
+    <button class="on" onclick="this.take('on'); out('tab: ' + this.textContent)">Una</button>
+    <button onclick="this.take('on'); out('tab: ' + this.textContent)">Dues</button>
+    <button onclick="this.take('on'); out('tab: ' + this.textContent)">Tres</button>
+  </div>
+  <div id="zona" class="row" use="on" on:click.outside="console.log('clic fora de la zona')" on:click="out('clic dins')">
+    <span>Clica dins o fora (console) d'aquesta zona (<code>.outside</code>).</span>
+    <button id="s-anim" use="on" on:click="const z = this.parentElement; z.animate([{ background: 'gold' }, { background: 'transparent' }], 700); await wait(z); out('animació acabada (wait(el))')">animar + await wait(el)</button>
+    <button id="s-tr" use="on" on:click="await transition(() => this.nextElementSibling.textContent = Math.random().toFixed(3)); out('transition acabada')">transition()</button>
+    <span>Text</span>
+  </div>
+</section>
+
+<h2>Contingut dinàmic i <code>unwire</code></h2>
+<section class="dyn">
+  <p>Un bloc inserit després de la càrrega necessita <code>use.wire(contenidor)</code>. <code>unwire</code> neteja listeners i atributs.</p>
+  <div class="row">
+    <button id="inserta" onclick="const s = this.closest('.dyn').$('.slot'); s.insertAdjacentHTML('beforeend', '<ul use=&quot;sortable&quot;><li>Dinàmic 1</li><li>Dinàmic 2</li><li>Dinàmic 3</li></ul>'); use.wire(s)">Insereix llista + wire</button>
+    <button id="desfes" onclick="use.unwire(); out('unwire')">unwire de tot</button>
+    <button id="refes" onclick="use.wire(); out('wire')">wire de tot</button>
+  </div>
+  <div id="dyn" class="slot"></div>
+</section>
+
+<script type="module" src="use.js"></script>
+<script type="module" src="sugar.js"></script>
+</body>
+</html>
