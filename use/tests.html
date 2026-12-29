@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ca">
+<html lang="ca" use="sfc sugar">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -30,8 +30,6 @@
 <div id="sandbox"></div>
 
 <script type="module" src="use.js"></script>
-<script type="module" src="sugar.js"></script>
-<script type="module" src="sfc.js"></script>
 <script type="module">
 const out = document.getElementById('out')
 const sandbox = document.getElementById('sandbox')
@@ -273,31 +271,24 @@ await test('copy: carrega el mòdul i exposa handle', async () => {
   uses.unwire(box); box.remove()
 })
 
-await test('sfc: define + props + render + reactivitat', async () => {
-  uses.sfc.define('x-test-counter',
-    '<button :on.click="inc()">Clicks: <span ::="count"></span></button><script>this.inc = () => this.count++<\/script>',
-    { count: { type: 'number', default: 0 } })
-  const el = document.createElement('x-test-counter')
-  el.setAttribute('count', '2')
+await test('sfc: define + props + script (DOM pur)', async () => {
+  const tpl = document.createElement('template')
+  tpl.setAttribute('msg:string', 'món')
+  tpl.innerHTML = '<p>Hola, <b></b>!</p><script>this.el.querySelector("b").textContent = this.msg<\/script>'
+  uses.sfc.define('x-test-hello', tpl)
+  uses.sfc.define('x-test-hello', tpl)          // idempotent
+  const el = document.createElement('x-test-hello')
   sandbox.append(el)
   await tick()
-  eq(el.textContent.trim(), 'Clicks: 2', 'render;')
-  el.querySelector('button').click()
-  eq(el.textContent.trim(), 'Clicks: 3', 'reactiu;')
-  el.setAttribute('count', '5')
-  eq(el.textContent.trim(), 'Clicks: 5', 'prop per atribut;')
-  el.remove()
-})
-
-await test('sfc: mount amb estat i :each', async () => {
-  const box = make('<p ::="greeting"></p><ul><template :each="items"><li ::="item"></li></template></ul>')
-  const state = uses.sfc.mount(box, { greeting: 'Hola', items: ['a', 'b'] })
-  eq(box.querySelector('p').textContent, 'Hola', 'text;')
-  eq([...box.querySelectorAll('li')].map(x => x.textContent).join(''), 'ab', 'each;')
-  state.items.push('c')
+  eq(el.textContent.trim(), 'Hola, món!', 'prop per defecte;')
+  el.setAttribute('msg', 'uses')
+  eq(el.textContent.trim(), 'Hola, món!', 'sense reactivitat;')
+  const el2 = document.createElement('x-test-hello')
+  el2.setAttribute('msg', 'uses')
+  sandbox.append(el2)
   await tick()
-  eq([...box.querySelectorAll('li')].map(x => x.textContent).join(''), 'abc', 'push granular;')
-  box.remove()
+  eq(el2.textContent.trim(), 'Hola, uses!', 'atribut → prop;')
+  el.remove(); el2.remove()
 })
 
 await test('sfc: component extern (define-component src)', async () => {

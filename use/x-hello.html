@@ -1,3 +1,4 @@
 <template msg:string="món">
-  <p>Hola, <b ::="msg"></b>!</p>
+  <p>Hola, <b class="msg"></b>!</p>
+  <script>this.el.querySelector('.msg').textContent = this.msg</script>
 </template>

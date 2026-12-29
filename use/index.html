@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ca">
+<html lang="ca" use="sfc sugar">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -202,13 +202,18 @@
   </div>
 </section>
 
-<h2>components SFC (<code>sfc.js</code>)</h2>
+<h2>components SFC (<code>use="sfc"</code>)</h2>
 <section>
-  <p>Carrega <code>sfc.js</code> com <code>sugar.js</code> i el mecanisme declaratiu funciona: <code>&lt;define-component&gt;</code>, props tipades i estat local reactiu (amb les mateixes directives de plantilla).</p>
+  <p><code>sfc.js</code> és un carregador mínim: un <code>&lt;template&gt;</code> amb props tipades (<code>name:type="default"</code>), un <code>&lt;style&gt;</code> opcional i un <code>&lt;script&gt;</code> que s'executa una vegada per instància amb <code>this</code> = props + <code>el</code>. Sense reactivitat ni directives: DOM pur.</p>
   <define-component name="x-saluda">
     <template qui:string="món">
-      <p>Hola, <b ::="qui"></b>! <button :on.click="compta++">Comptador: <span ::="compta"></span></button></p>
-      <script>this.compta = 0</script>
+      <p>Hola, <b class="qui"></b>! <button>Comptador: <span class="n">0</span></button></p>
+      <script>
+        const q = s => this.el.querySelector(s)
+        q('.qui').textContent = this.qui
+        let n = 0
+        q('button').onclick = () => (q('.n').textContent = ++n)
+      </script>
     </template>
   </define-component>
   <x-saluda qui="uses"></x-saluda>
@@ -231,7 +236,5 @@
 </section>
 
 <script type="module" src="use.js"></script>
-<script type="module" src="sugar.js"></script>
-<script type="module" src="sfc.js"></script>
 </body>
 </html>

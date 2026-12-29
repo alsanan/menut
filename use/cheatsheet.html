@@ -66,29 +66,30 @@ footer{display:flex;justify-content:space-between;gap:12px;border-top:1px solid 
 <tr><th>Area</th><th>Module</th><th>Purpose</th></tr>
 <tr><td>Namespace</td><td><code>uses</code></td><td><code>window.uses</code>: loader + sugar + registry</td></tr>
 <tr><td>Loader</td><td><code>use.js</code></td><td>Connects <code>[use]</code></td></tr>
-<tr><td>Sugar</td><td><code>sugar.js</code></td><td><code>$</code>, <code>.on</code>, <code>wait</code>…</td></tr>
-<tr><td>SFC</td><td><code>sfc.js</code></td><td><code>&lt;define-component&gt;</code>, <code>:directives</code></td></tr>
+<tr><td>Sugar</td><td><code>use/sugar.js</code></td><td><code>$</code>, <code>.on</code>, <code>wait</code>…</td></tr>
+<tr><td>SFC</td><td><code>use/sfc.js</code></td><td><code>&lt;define-component&gt;</code></td></tr>
 <tr><td>Attributes</td><td><code>on.js</code></td><td><code>on:event="…"</code></td></tr>
 <tr><td>Behaviors</td><td><code>use/*.js</code></td><td><code>use="name"</code></td></tr>
 <tr><td>Native</td><td>—</td><td><code>oninput</code>, invokers</td></tr>
 </table>
 <pre><code>index.html
 use.js
-sugar.js
-sfc.js
 tests.html
 use/
+  sugar  sfc
   on  sortable  filter  sort-table
   copy  mask  persist   (.js)</code></pre>
 <p class="note">One namespace (<code>uses</code>), one protocol: attributes in · events out · attributes as state. Serve over HTTP (or HTTPS), not <code>file://</code>.</p>
 
 <h2>1 · uses · loader (use.js)</h2>
 <pre><code>&lt;script type="module" src="use.js"&gt;&lt;/script&gt;
-&lt;script type="module" src="use.js"
-        path="./use"&gt;&lt;/script&gt;   &lt;!-- page-relative --&gt;
+&lt;html use="sfc sugar"&gt;       &lt;!-- optional companions --&gt;
 
 &lt;ul use="sortable"&gt;
-&lt;input use="filter mask persist"&gt;</code></pre>
+&lt;input use="filter mask persist"&gt;
+
+&lt;script type="module" src="use.js"
+        path="./use"&gt;&lt;/script&gt;   &lt;!-- page-relative --&gt;</code></pre>
 <table>
 <tr><th>Contract</th><td><code>export default (el, {signal}) =&gt; {}</code></td></tr>
 <tr><th><code>signal</code></th><td>Aborted on <code>unwire</code> / <code>destroy()</code>; pass it to <code>addEventListener(…, {signal})</code>.</td></tr>
@@ -166,6 +167,7 @@ el.on('click', fn, { signal })</code></pre>
 </header>
 
 <h2>4 · Behaviors at a glance</h2>
+<p class="small"><code>sugar</code> and <code>sfc</code> are loaded with <code>use="sugar sfc"</code>: they have no per-element behavior; loading the module is the point.</p>
 <table>
 <tr><th>Name</th><th>Attributes</th><th>Emits · CSS hook</th></tr>
 <tr><td><code>sortable</code></td><td><code>handle</code></td><td><code>sorted</code> · <code>[dragging]</code> <code>[grabbed]</code></td></tr>
@@ -279,20 +281,21 @@ export default (el, { signal }) =&gt; {
 <h2>sfc.js · single-file components (optional)</h2>
 <pre><code>&lt;define-component name="x-counter"&gt;
   &lt;template count:number="0"&gt;
-    &lt;style&gt;:host { display: block }&lt;/style&gt;
-    &lt;button :on.click="inc()"&gt;Clicks: &lt;span ::="count"&gt;&lt;/span&gt;&lt;/button&gt;
-    &lt;script&gt;this.inc = () =&gt; this.count++&lt;/script&gt;
+    &lt;p&gt;Clicks: &lt;b&gt;&lt;/b&gt;&lt;/p&gt;
+    &lt;script&gt;
+      this.el.querySelector('b').textContent = this.count
+    &lt;/script&gt;
   &lt;/template&gt;
 &lt;/define-component&gt;
 
 &lt;define-component src="components/x-counter.html"&gt;&lt;/define-component&gt;
 &lt;x-counter count="10"&gt;&lt;/x-counter&gt;</code></pre>
 <ul>
-<li>Load <code>sfc.js</code> like <code>sugar.js</code>: existing <code>&lt;define-component&gt;</code> blocks register on load.</li>
-<li>Props: <code>name:string|number|boolean|date|array|object="default"</code>; primitives reflect to attributes.</li>
-<li>Local state: <code>_</code> inside the template is the instance and <code>this.el</code> is the element; hooks <code>onconnected</code>, <code>ondisconnected</code>, <code>onpropchange</code>.</li>
-<li>API: <code>uses.sfc.define(tag, html, props)</code> · <code>uses.sfc.mount(root, state?)</code> · <code>uses.sfc.register(root)</code>.</li>
-<li>Light DOM by default; <code>shadowrootmode="open"</code> opts into shadow. No global state.</li>
+<li>Loaded with <code>use="sfc"</code> (or its own script tag): <code>&lt;define-component&gt;</code> blocks register on load; <code>src</code> takes the tag from the filename.</li>
+<li>Props: <code>name:string|number|boolean|date|array|object="default"</code>; the element attribute wins over the default.</li>
+<li>The <code>&lt;script&gt;</code> runs once per instance with <code>this</code> = props + <code>el</code>: plain DOM, no reactivity, no directives, no lifecycle.</li>
+<li>API: <code>uses.sfc.define(tag, template)</code> · <code>uses.sfc.register(root)</code>.</li>
+<li><code>&lt;style&gt;</code> is injected once, unscoped; light DOM only.</li>
 </ul>
 
 <h2>When to use what · limitations</h2>
@@ -301,7 +304,7 @@ export default (el, { signal }) =&gt; {
 <tr><td>The browser already does it</td><td>Native HTML (<code>details</code>, <code>dialog</code>, <code>oninput</code>, invokers)</td></tr>
 <tr><td>One line, one element</td><td><code>on:</code> / <code>onclick=""</code></td></tr>
 <tr><td>Reusable behavior with cleanup</td><td>Behavior</td></tr>
-<tr><td>Reactive data</td><td>Menut · <code>sfc.js</code> (instance-local)</td></tr>
+<tr><td>Reactive data</td><td>Menut · <code>sfc.js</code> is plain DOM</td></tr>
 </table>
 <ul>
 <li>CSP: <code>unsafe-eval</code> for <code>on.js</code> / <code>unsafe-inline</code> for <code>on…=""</code>.</li>

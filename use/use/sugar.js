@@ -93,3 +93,6 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)]
 Object.assign(window, { $, $$, wait, debounce, transition })
 Object.assign(uses, { $, $$, wait, debounce, transition, on: (el, ...a) => on.apply(el, a) })
 export { wait, debounce, transition }
+
+// As a behavior it has nothing to do on the element: loading the module is the point.
+export default () => {}
