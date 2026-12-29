@@ -67,6 +67,7 @@ footer{display:flex;justify-content:space-between;gap:12px;border-top:1px solid 
 <tr><td>Namespace</td><td><code>uses</code></td><td><code>window.uses</code>: loader + sugar + registry</td></tr>
 <tr><td>Loader</td><td><code>use.js</code></td><td>Connects <code>[use]</code></td></tr>
 <tr><td>Sugar</td><td><code>sugar.js</code></td><td><code>$</code>, <code>.on</code>, <code>wait</code>…</td></tr>
+<tr><td>SFC</td><td><code>sfc.js</code></td><td><code>&lt;define-component&gt;</code>, <code>:directives</code></td></tr>
 <tr><td>Attributes</td><td><code>on.js</code></td><td><code>on:event="…"</code></td></tr>
 <tr><td>Behaviors</td><td><code>use/*.js</code></td><td><code>use="name"</code></td></tr>
 <tr><td>Native</td><td>—</td><td><code>oninput</code>, invokers</td></tr>
@@ -74,6 +75,7 @@ footer{display:flex;justify-content:space-between;gap:12px;border-top:1px solid 
 <pre><code>index.html
 use.js
 sugar.js
+sfc.js
 tests.html
 use/
   on  sortable  filter  sort-table
@@ -137,7 +139,7 @@ el.on('click', fn, { signal })</code></pre>
 <tr><td><code>el.state('on')</code></td><td>Reads a state attribute.</td></tr>
 <tr><td><code>el.state({ on: true, mode: 'edit' })</code></td><td>Sets/removes state attributes: attributes are the state.</td></tr>
 </table>
-<p class="small">Globals are shorthands: <code>$</code>, <code>$$</code>, <code>wait</code>, <code>debounce</code>, <code>transition</code>; the same functions live on <code>uses</code>. No <code>_</code>: that is Menut's global (<code>window._</code>); this layer's namespace is <code>uses</code> (<code>window.uses</code>).</p>
+<p class="small">Globals are shorthands: <code>$</code>, <code>$$</code>, <code>wait</code>, <code>debounce</code>, <code>transition</code>; the same functions live on <code>uses</code>. No <code>_</code> global: that is Menut's global (<code>window._</code>); this layer's namespace is <code>uses</code> (<code>window.uses</code>). Inside an SFC expression <code>_</code> is only the instance state.</p>
 
 <h2>3 · on.js attribute listeners</h2>
 <pre><code>&lt;ul use="sortable on" on:sorted="out(e)"&gt;
@@ -274,13 +276,32 @@ export default (el, { signal }) =&gt; {
 <li>If restoring state, dispatch events with <code>setTimeout</code>.</li>
 </ul>
 
+<h2>sfc.js · single-file components (optional)</h2>
+<pre><code>&lt;define-component name="x-counter"&gt;
+  &lt;template count:number="0"&gt;
+    &lt;style&gt;:host { display: block }&lt;/style&gt;
+    &lt;button :on.click="inc()"&gt;Clicks: &lt;span ::="count"&gt;&lt;/span&gt;&lt;/button&gt;
+    &lt;script&gt;this.inc = () =&gt; this.count++&lt;/script&gt;
+  &lt;/template&gt;
+&lt;/define-component&gt;
+
+&lt;define-component src="components/x-counter.html"&gt;&lt;/define-component&gt;
+&lt;x-counter count="10"&gt;&lt;/x-counter&gt;</code></pre>
+<ul>
+<li>Load <code>sfc.js</code> like <code>sugar.js</code>: existing <code>&lt;define-component&gt;</code> blocks register on load.</li>
+<li>Props: <code>name:string|number|boolean|date|array|object="default"</code>; primitives reflect to attributes.</li>
+<li>Local state: <code>_</code> inside the template is the instance and <code>this.el</code> is the element; hooks <code>onconnected</code>, <code>ondisconnected</code>, <code>onpropchange</code>.</li>
+<li>API: <code>uses.sfc.define(tag, html, props)</code> · <code>uses.sfc.mount(root, state?)</code> · <code>uses.sfc.register(root)</code>.</li>
+<li>Light DOM by default; <code>shadowrootmode="open"</code> opts into shadow. No global state.</li>
+</ul>
+
 <h2>When to use what · limitations</h2>
 <table>
 <tr><th>Need</th><th>Use</th></tr>
 <tr><td>The browser already does it</td><td>Native HTML (<code>details</code>, <code>dialog</code>, <code>oninput</code>, invokers)</td></tr>
 <tr><td>One line, one element</td><td><code>on:</code> / <code>onclick=""</code></td></tr>
 <tr><td>Reusable behavior with cleanup</td><td>Behavior</td></tr>
-<tr><td>Reactive data</td><td>Menut</td></tr>
+<tr><td>Reactive data</td><td>Menut · <code>sfc.js</code> (instance-local)</td></tr>
 </table>
 <ul>
 <li>CSP: <code>unsafe-eval</code> for <code>on.js</code> / <code>unsafe-inline</code> for <code>on…=""</code>.</li>

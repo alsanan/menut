@@ -202,6 +202,21 @@
   </div>
 </section>
 
+<h2>components SFC (<code>sfc.js</code>)</h2>
+<section>
+  <p>Carrega <code>sfc.js</code> com <code>sugar.js</code> i el mecanisme declaratiu funciona: <code>&lt;define-component&gt;</code>, props tipades i estat local reactiu (amb les mateixes directives de plantilla).</p>
+  <define-component name="x-saluda">
+    <template qui:string="món">
+      <p>Hola, <b ::="qui"></b>! <button :on.click="compta++">Comptador: <span ::="compta"></span></button></p>
+      <script>this.compta = 0</script>
+    </template>
+  </define-component>
+  <x-saluda qui="uses"></x-saluda>
+  <p>També des d'un fitxer extern (el tag surt del nom): <code>&lt;define-component src="x-hello.html"&gt;</code></p>
+  <define-component src="x-hello.html"></define-component>
+  <x-hello msg="extern"></x-hello>
+</section>
+
 <h2>Contingut dinàmic i <code>unwire</code></h2>
 <section class="dyn">
   <p>Un bloc inserit després de la càrrega necessita <code>uses.wire(contenidor)</code>. <code>uses.unwire</code> neteja listeners i crida el cleanup dels behaviors; <code>uses.of(el)</code> dona els handles actius i <code>handle.destroy()</code> n'atura un de sol.</p>
@@ -217,5 +232,6 @@
 
 <script type="module" src="use.js"></script>
 <script type="module" src="sugar.js"></script>
+<script type="module" src="sfc.js"></script>
 </body>
 </html>
