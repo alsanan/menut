@@ -102,7 +102,7 @@ use/
 <tr><th><code>uses.ready</code></th><td>Promise of the initial wiring.</td></tr>
 <tr><th><code>uses.define(name, fn)</code></th><td>Registers a behavior with no file; <code>fn(el, {signal})</code>.</td></tr>
 <tr><th><code>uses.behaviors</code></th><td><code>Map(name → behavior)</code>: introspect or override.</td></tr>
-<tr><th><code>uses.of(el)</code></th><td>Active handles: <code>[{ name, el, signal, api, destroy() }]</code>.</td></tr>
+<tr><th><code>uses.of(el)</code></th><td>Active handles: <code>[{ name, el, api, active, destroy() }]</code>.</td></tr>
 <tr><th>Order</th><td>Imports all modules (once, cached by URL), then executes them in DOM order.</td></tr>
 <tr><th>No observers</th><td>For new content, call <code>uses.wire(content)</code>.</td></tr>
 </table>

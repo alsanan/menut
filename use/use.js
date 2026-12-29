@@ -57,7 +57,7 @@ const handleFor = (el, name) => {
       if (ac.signal.aborted) return
       ac.abort()
       try { h.cleanup?.() } catch (e) { console.warn(`[uses] ${name} cleanup:`, e) }
-      const i = of(el).indexOf(h)
+      const i = el.__uses ? el.__uses.indexOf(h) : -1
       if (i > -1) el.__uses.splice(i, 1)
       if (el.__uses && !el.__uses.length) delete el.__uses
     },
@@ -88,7 +88,7 @@ export function wire(root = document) {
   for (const el of targets(root)) {
     for (const name of (el.getAttribute('use') ?? '').trim().split(/\s+/).filter(Boolean)) {
       if (!/^[\w-]+$/.test(name)) { console.warn('[uses] bad name:', name); continue }
-      if (of(el).some(h => h.name === name)) continue   // already wired: no duplicates
+      if (el.__uses?.some(h => h.name === name)) continue   // already wired: no duplicates
       jobs.push(handleFor(el, name))
     }
   }

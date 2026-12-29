@@ -43,8 +43,9 @@ function on(spec, sel, fn, opts) {
     else { const [k, v] = x.split('='); m[k] = v ?? true; m.last = k }
   }
   const cmd = type.startsWith('--')
-  const ac = new AbortController()
-  const signal = opts?.signal ? AbortSignal.any([opts.signal, ac.signal]) : ac.signal
+  // a local controller is only needed for `.once`; otherwise reuse the caller's signal
+  const ac = m.once ? new AbortController() : null
+  const signal = ac ? (opts?.signal ? AbortSignal.any([opts.signal, ac.signal]) : ac.signal) : opts?.signal
   let h = e => {
     if (cmd && e.command !== type) return
     if (m.self && e.target !== this) return

@@ -130,7 +130,6 @@
           <a href="#install">Installation</a>
           <a href="#behaviors">Behaviors</a>
           <a href="#invokers">Invokers</a>
-          <a href="#signal">Signal &amp; lifetime</a>
           <a href="#modifiers">Modifiers</a>
           <a href="#data">Data → HTML</a>
           <a href="#sfc">SFC components</a>
@@ -192,34 +191,6 @@
           </dialog>
           <small>The sortable Reverse/Shuffle buttons, and the render/html “via invoker” buttons, use the same mechanism.</small>
         </div>
-
-        <h3 id="signal">Signal &amp; lifetime</h3>
-        <p>Every behavior instance gets its own <code>AbortController</code>. The <code>signal</code> you receive is <code>controller.signal</code>: a <strong>one-shot cancellation token</strong> that belongs to that behavior and lives as long as the behavior is wired.</p>
-        <ul>
-          <li><strong>Born</strong> when <code>uses.wire()</code> runs the behavior.</li>
-          <li><strong>Aborted</strong> when you call <code>uses.unwire(root)</code> or the handle's <code>destroy()</code>.</li>
-          <li>After that, <code>signal.aborted</code> is <code>true</code> forever: a signal never goes back.</li>
-        </ul>
-        <p>Its power is that many browser APIs accept it: <code>addEventListener(type, fn, { signal })</code>, <code>fetch(url, { signal })</code>, streams… When the signal aborts, the browser removes the listener or cancels the request for you. For resources that do not accept a signal (timers, <code>EventSource</code>, <code>WebSocket</code>, observers), listen for the <code>abort</code> event yourself:</p>
-        <pre><code>export default (el, { signal }) => {
-  // 1. listeners that accept { signal } clean themselves up
-  el.addEventListener('click', () =&gt; el.classList.toggle('on'), { signal })
-
-  // 2. resources without a signal: clean them on abort
-  const timer = setInterval(() =&gt; el.dataset.ticks = Date.now(), 1000)
-  signal.addEventListener('abort', () =&gt; clearInterval(timer))
-
-  // 3. optional extra cleanup: a function (or an object with destroy)
-  return () =&gt; console.log('extra cleanup')
-}</code></pre>
-        <p>Each behavior is a <strong>handle</strong> with its own lifetime. <code>uses.of(el)</code> returns the active ones:</p>
-        <pre><code>const [h] = uses.of(el)
-h.name       // "sortable"
-h.signal     // its AbortSignal
-h.api        // whatever the behavior returned (for example { render })
-h.active     // false after destroy
-h.destroy()  // abort + cleanup + remove the handle</code></pre>
-        <p><code>use="sortable on"</code> creates two handles with two independent signals: destroying <code>on</code> does not stop <code>sortable</code>. Wiring the same element again creates fresh handles and runs the behaviors again.</p>
 
         <h3 id="sortable">sortable</h3>
         <p>Reorders the direct children with mouse, touch or keyboard: <kbd>Space</kbd> grabs, arrows move, <kbd>Space</kbd> drops, <kbd>Esc</kbd> cancels. New children become focusable automatically. It emits <code>sorted</code> with <code>{ item, from, to }</code> (or <code>{ command }</code>).</p>
@@ -498,10 +469,11 @@ JS      ──handle.api──────▶ render / html</code></pre>
             <tr><td><code>uses.ready</code></td><td>Promise of the initial wiring.</td></tr>
             <tr><td><code>uses.define(name, fn)</code></td><td>Registers a behavior without a file.</td></tr>
             <tr><td><code>uses.behaviors</code></td><td><code>Map(name → behavior)</code>.</td></tr>
-            <tr><td><code>uses.of(el)</code></td><td>Active handles: <code>{ name, el, signal, api, active, destroy() }</code>.</td></tr>
+            <tr><td><code>uses.of(el)</code></td><td>Active handles: <code>{ name, el, api, active, destroy() }</code>.</td></tr>
             <tr><td><code>uses.sfc</code></td><td><code>{ define, register }</code> when <code>sfc.js</code> is loaded.</td></tr>
           </tbody>
         </table>
+        <p><strong>Cleanup:</strong> a behavior receives <code>{ signal }</code>, an <code>AbortSignal</code> that aborts on <code>unwire()</code>/<code>destroy()</code>. Use it for listeners (<code>addEventListener(…, { signal })</code>), <code>fetch</code> and other cancellable APIs; for timers, observers or connections, listen to its <code>abort</code> event. A behavior may also return a cleanup function (or <code>{ destroy }</code>).</p>
         <div class="demo">
           <div id="dyn"></div>
           <div cluster style="margin-top: var(--space-3)">
