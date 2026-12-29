@@ -78,7 +78,7 @@ tests.html
 use/
   sugar  sfc
   on  sortable  filter  sort-table
-  copy  mask  persist   (.js)</code></pre>
+  copy  mask  persist  sse  render  html   (.js)</code></pre>
 <p class="note">One namespace (<code>uses</code>), one protocol: attributes in · events out · attributes as state. Serve over HTTP (or HTTPS), not <code>file://</code>.</p>
 
 <h2>1 · uses · loader (use.js)</h2>
@@ -100,7 +100,7 @@ use/
 <tr><th><code>uses.ready</code></th><td>Promise of the initial wiring.</td></tr>
 <tr><th><code>uses.define(name, fn)</code></th><td>Registers a behavior with no file; <code>fn(el, {signal})</code>.</td></tr>
 <tr><th><code>uses.behaviors</code></th><td><code>Map(name → behavior)</code>: introspect or override.</td></tr>
-<tr><th><code>uses.of(el)</code></th><td>Active handles: <code>[{ name, el, signal, destroy() }]</code>.</td></tr>
+<tr><th><code>uses.of(el)</code></th><td>Active handles: <code>[{ name, el, signal, api, destroy() }]</code>.</td></tr>
 <tr><th>Order</th><td>Imports all modules (once, cached by URL), then executes them in DOM order.</td></tr>
 <tr><th>No observers</th><td>For new content, call <code>uses.wire(content)</code>.</td></tr>
 </table>
@@ -152,7 +152,7 @@ el.on('click', fn, { signal })</code></pre>
 <ul>
 <li><code>e</code> = event · <code>this</code> = element · top-level <code>await</code> is supported.</li>
 <li>Names and modifiers follow sugar.js; <code>=</code> is not valid in an attribute: use <code>debounce.400</code>.</li>
-<li>Compiled functions are cached per expression; <code>sugar.js</code> is loaded next to <code>use.js</code> if the page did not.</li>
+<li>Compiled functions are cached per expression; <code>sugar.js</code> is imported from the behaviors directory if the page did not load it.</li>
 <li>CSP: requires <code>unsafe-eval</code>.</li>
 </ul>
 <footer><span>Weblin · Menut · uses</span><span>Page 1 / 2</span></footer>
@@ -176,6 +176,9 @@ el.on('click', fn, { signal })</code></pre>
 <tr><td><code>copy</code></td><td><code>for</code> or <code>text</code></td><td><code>copied</code> · <code>[copied]</code></td></tr>
 <tr><td><code>mask</code></td><td><code>mask</code> <code>upper</code></td><td><code>[complete]</code> <code>:invalid</code></td></tr>
 <tr><td><code>persist</code></td><td><code>id</code> | <code>name</code> | <code>key</code>, <code>store</code></td><td>Dispatches <code>input</code>/<code>change</code></td></tr>
+<tr><td><code>sse</code></td><td><code>src</code> <code>events</code> <code>with-credentials</code></td><td><code>sse</code> <code>sse-open</code> <code>sse-error</code> · <code>[streaming]</code></td></tr>
+<tr><td><code>render</code></td><td><code>template</code> <code>json</code> <code>from</code> <code>event</code> <code>mode</code></td><td><code>rendered</code> · <code>[error]</code></td></tr>
+<tr><td><code>html</code></td><td><code>from</code> <code>url</code> <code>event</code> <code>mode</code></td><td><code>injected</code> · <code>[error]</code></td></tr>
 </table>
 
 <h2>sortable</h2>
@@ -254,6 +257,9 @@ el.on('click', fn, { signal })</code></pre>
 <tr><td><code>sorted</code></td><td>sortable</td><td><code>{item, from, to}</code> · with a command: <code>{item:null, command}</code></td></tr>
 <tr><td><code>filtered</code></td><td>filter</td><td><code>{shown, total}</code></td></tr>
 <tr><td><code>copied</code></td><td>copy</td><td><code>{text}</code></td></tr>
+<tr><td><code>sse</code></td><td>sse</td><td><code>{data, json, event, id, url}</code></td></tr>
+<tr><td><code>rendered</code></td><td>render</td><td><code>{count, mode, data}</code></td></tr>
+<tr><td><code>injected</code></td><td>html</td><td><code>{count, mode}</code></td></tr>
 <tr><td><code>input change</code></td><td>persist</td><td>Real events, on restore</td></tr>
 <tr><td><code>command</code></td><td>commandfor</td><td><code>e.command</code>, <code>e.source</code></td></tr>
 </table>
@@ -276,6 +282,33 @@ export default (el, { signal }) =&gt; {
 <li>Emit <code>CustomEvent</code> with <code>bubbles: true</code>. State is expressed through attributes (for example, <code>[grabbed]</code>).</li>
 <li>Or return a cleanup function (or <code>{ destroy }</code>): <code>unwire()</code> and <code>handle.destroy()</code> call it.</li>
 <li>If restoring state, dispatch events with <code>setTimeout</code>.</li>
+</ul>
+
+<h2>sse · render · html</h2>
+<pre><code>&lt;template id="row"&gt;&lt;li&gt;&lt;b&gt;{{name}}&lt;/b&gt; &lt;i&gt;{{meta.age}}&lt;/i&gt;&lt;/li&gt;&lt;/template&gt;
+
+&lt;ul id="zone" use="render" template="#row" mode="append"
+    json='[{"name":"Ana","meta":{"age":30}}]'&gt;&lt;/ul&gt;
+
+&lt;button commandfor="zone" command="--render"
+        json='{"name":"Luis"}'&gt;+ Luis&lt;/button&gt;
+
+&lt;div use="sse html" src="/events" mode="replace"&gt;&lt;/div&gt;
+&lt;div use="sse render" src="/events" template="#row"&gt;&lt;/div&gt;</code></pre>
+<table>
+<tr><th>Attribute</th><th>Where · what</th></tr>
+<tr><td><code>template</code></td><td>render · selector of a <code>&lt;template&gt;</code> (or a template child)</td></tr>
+<tr><td><code>json</code> <code>from</code></td><td>render · inline JSON or selector of JSON text</td></tr>
+<tr><td><code>src</code> <code>events</code> <code>with-credentials</code></td><td>sse · EventSource URL, named events (default <code>message</code>), cookies</td></tr>
+<tr><td><code>from</code> <code>url</code></td><td>html · read a selector or fetch a URL on wire</td></tr>
+<tr><td><code>event</code></td><td>render / html · event to listen to (default <code>sse</code>)</td></tr>
+<tr><td><code>mode</code></td><td><code>inner</code>/<code>replace</code> (default) · <code>append</code> · <code>prepend</code> · <code>before</code> · <code>after</code></td></tr>
+</table>
+<ul>
+<li><code>render</code> fills <code>{{ dotted.path }}</code> in text and attributes (never as HTML); an array renders the template once per item.</li>
+<li><code>html</code> injects strings or nodes: explicit raw HTML, scripts do not run.</li>
+<li>Triggers: initial attributes · JS (<code>uses.of(el)[0].api.render(data)</code> / <code>.inject(html)</code>) · invokers (<code>command="--render|--html|--clear"</code>) · events (<code>sse</code> or any custom event).</li>
+<li><code>sse</code> emits <code>sse</code> with <code>{ data, json, event, id, url }</code>: the same event feeds <code>render</code> (JSON) and <code>html</code> (raw data). No <code>eval</code> involved.</li>
 </ul>
 
 <h2>sfc.js · single-file components (optional)</h2>

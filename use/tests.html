@@ -271,6 +271,78 @@ await test('copy: carrega el mòdul i exposa handle', async () => {
   uses.unwire(box); box.remove()
 })
 
+await test('uses: handle.api exposa el retorn del behavior', async () => {
+  uses.define('api-behavior', () => ({ ping: () => 'pong' }))
+  const box = make('<p use="api-behavior"></p>')
+  await uses.wire(box)
+  await tick()
+  eq(uses.of(box.firstElementChild)[0].api.ping(), 'pong', 'api;')
+  uses.unwire(box); box.remove()
+})
+
+await test('render: json → template, invoker i API', async () => {
+  const box = make(`<template id="t-row"><li><b>{{name}}</b> <i>{{meta.age}}</i></li></template>
+    <ul id="z" use="render" template="#t-row" json='[{"name":"Ana","meta":{"age":30}}]' mode="append"></ul>
+    <button id="b-render" commandfor="z" command="--render" json='{"name":"Luis","meta":{"age":20}}'>+</button>`)
+  await uses.wire(box)
+  const z = box.querySelector('#z')
+  eq(z.querySelectorAll('li').length, 1, 'inicial;')
+  eq(z.querySelector('b').textContent, 'Ana', 'text;')
+  eq(z.querySelector('i').textContent, '30', 'path;')
+  const ev = new Event('command')
+  Object.defineProperty(ev, 'command', { value: '--render' })
+  Object.defineProperty(ev, 'source', { value: box.querySelector('#b-render') })
+  z.dispatchEvent(ev)
+  eq(z.querySelectorAll('li').length, 2, 'invoker;')
+  eq(z.lastElementChild.querySelector('b').textContent, 'Luis', 'dades invoker;')
+  uses.of(z).find(h => h.name === 'render').api.render({ name: 'Pepa', meta: { age: 40 } })
+  eq(z.querySelectorAll('li').length, 3, 'API;')
+  eq(z.lastElementChild.querySelector('i').textContent, '40', 'dades API;')
+  uses.unwire(box); box.remove()
+})
+
+await test('html: from, event SSE i API', async () => {
+  const box = make('<pre id="src">&lt;b&gt;hola&lt;/b&gt;</pre><div id="h" use="html" from="#src" mode="append"></div>')
+  await uses.wire(box)
+  const h = box.querySelector('#h')
+  eq(h.innerHTML, '<b>hola</b>', 'from;')
+  h.dispatchEvent(new CustomEvent('sse', { detail: { data: '<i>u</i>' } }))
+  eq(h.innerHTML, '<b>hola</b><i>u</i>', 'event SSE;')
+  uses.of(h).find(x => x.name === 'html').api.inject('<u>api</u>', 'prepend')
+  eq(h.firstElementChild.tagName, 'U', 'API prepend;')
+  uses.unwire(box); box.remove()
+})
+
+await test('sse: EventSource, event sse i close a unwire', async () => {
+  const Real = window.EventSource
+  let fake = null
+  window.EventSource = class {
+    constructor(url, opts) { this.url = url; this.opts = opts; this.listeners = {}; this.closed = false; fake = this }
+    addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn) }
+    close() { this.closed = true }
+  }
+  try {
+    const box = make('<div use="sse" src="/fake" events="message update"></div>')
+    await uses.wire(box)
+    const el = box.firstElementChild
+    let detail = null
+    el.addEventListener('sse', e => (detail = e.detail))
+    fake.listeners.open.forEach(f => f({}))
+    eq(el.hasAttribute('streaming'), true, '[streaming];')
+    fake.listeners.message.forEach(f => f({ data: '{"x":1}', lastEventId: '7' }))
+    eq(detail.json.x, 1, 'json;')
+    eq(detail.event, 'message', 'event;')
+    eq(detail.id, '7', 'id;')
+    fake.listeners.update.forEach(f => f({ data: 'text', lastEventId: '' }))
+    eq(detail.event, 'update', 'event amb nom;')
+    eq(detail.json, null, 'json null;')
+    uses.unwire(box)
+    ok(fake.closed, 'close;')
+    eq(el.hasAttribute('streaming'), false, 'sense [streaming];')
+    box.remove()
+  } finally { window.EventSource = Real }
+})
+
 await test('sfc: define + props + script (DOM pur)', async () => {
   const tpl = document.createElement('template')
   tpl.setAttribute('msg:string', 'món')

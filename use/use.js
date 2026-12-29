@@ -17,7 +17,7 @@
  *   uses.ready            promise of the initial wiring
  *   uses.define(name, fn) register a behavior without a file
  *   uses.behaviors        Map(name → behavior)
- *   uses.of(el)           active handles: [{ name, el, signal, destroy() }]
+ *   uses.of(el)           active handles: [{ name, el, signal, api, destroy() }]
  */
 const tag = document.querySelector('script[src*="use.js"]')
 const uses = (window.uses ??= {})
@@ -51,7 +51,7 @@ export const of = el => [...(el.__uses ?? [])]
 const handleFor = (el, name) => {
   const ac = new AbortController()
   const h = {
-    name, el, signal: ac.signal, cleanup: null,
+    name, el, signal: ac.signal, cleanup: null, api: null,
     get active() { return !ac.signal.aborted },
     destroy() {
       if (ac.signal.aborted) return
@@ -73,6 +73,7 @@ const run = h => {
   try {
     Promise.resolve(fn(h.el, { signal: h.signal }))
       .then(res => {
+        if (res && typeof res === 'object') h.api = res
         const cleanup = typeof res === 'function' ? res : res?.destroy
         if (typeof cleanup !== 'function') return
         if (h.signal.aborted) cleanup()          // destroyed while it was starting
