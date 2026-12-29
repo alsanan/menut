@@ -75,6 +75,8 @@ footer{display:flex;justify-content:space-between;gap:12px;border-top:1px solid 
 <pre><code>index.html
 use.js
 tests.html
+components/
+  x-counter.html
 use/
   sugar  sfc
   on  sortable  filter  sort-table
@@ -135,8 +137,8 @@ el.on('click', fn, { signal })</code></pre>
 <tr><td><code>await wait(el, 'evt')</code></td><td>Wait for the next event.</td></tr>
 <tr><td><code>await wait(el)</code></td><td>Wait for ongoing animations/transitions.</td></tr>
 <tr><td><code>debounce(fn, ms=200)</code></td><td>Return a debounced function.</td></tr>
-<tr><td><code>await transition(fn)</code></td><td>Run a View Transition, or call directly as a fallback.</td></tr>
-<tr><td><code>el.take('on')</code></td><td>Apply a class to <code>el</code>, removing it from siblings.</td></tr>
+<tr><td><code>await transition(fn)</code></td><td>Run a View Transition (the whole-page root cross-fade is neutralised for weblin), or call directly as a fallback.</td></tr>
+<tr><td><code>el.take('on')</code></td><td>Sets the attribute on <code>el</code>, removing it from siblings.</td></tr>
 <tr><td><code>el.state('on')</code></td><td>Reads a state attribute.</td></tr>
 <tr><td><code>el.state({ on: true, mode: 'edit' })</code></td><td>Sets/removes state attributes: attributes are the state.</td></tr>
 </table>
@@ -321,10 +323,12 @@ export default (el, { signal }) =&gt; {
   &lt;/template&gt;
 &lt;/define-component&gt;
 
-&lt;define-component src="components/x-counter.html"&gt;&lt;/define-component&gt;
+&lt;define-component src="x-counter.html"&gt;&lt;/define-component&gt;
+&lt;!-- with &lt;html use="sfc" sfc.path="components"&gt; --&gt;
 &lt;x-counter count="10"&gt;&lt;/x-counter&gt;</code></pre>
 <ul>
 <li>Loaded with <code>use="sfc"</code> (or its own script tag): <code>&lt;define-component&gt;</code> blocks register on load; <code>src</code> takes the tag from the filename.</li>
+<li><code>sfc.path</code> on the element that loads it sets the directory for external files: <code>&lt;html use="sfc" sfc.path="components"&gt;</code>.</li>
 <li>Props: <code>name:string|number|boolean|date|array|object="default"</code>; the element attribute wins over the default.</li>
 <li>The <code>&lt;script&gt;</code> runs once per instance with <code>this</code> = props + <code>el</code>: plain DOM, no reactivity, no directives, no lifecycle.</li>
 <li>API: <code>uses.sfc.define(tag, template)</code> · <code>uses.sfc.register(root)</code>.</li>

@@ -20,7 +20,7 @@
  *
  *   el.state('on')                                   reads a state attribute
  *   el.state({ on: true, mode: 'edit' })              sets/removes state attributes: attributes are the state
- *   el.take('on')                                    class on el, removed from its siblings (tabs, menus)
+ *   el.take('on')                                    attribute on el, removed from its siblings (tabs, menus)
  *
  *   await wait(500)                                  sleep
  *   await wait(el, 'transitionend')                  next event on el
@@ -69,7 +69,7 @@ const scope = el => /^(INPUT|IMG|HR|BR)$/.test(el.tagName) ? el.parentElement ??
 define(Element.prototype, {
   $(s) { return scope(this).querySelector(s) },
   $$(s) { return [...scope(this).querySelectorAll(s)] },
-  take(cls) { for (const s of this.parentElement.children) s.classList.toggle(cls, s === this); return this },
+  take(attr = 'on') { for (const s of this.parentElement.children) s.toggleAttribute(attr, s === this); return this },
   state(s) {
     if (typeof s === 'string') return this.hasAttribute(s)
     for (const [k, v] of Object.entries(s)) v === false || v == null ? this.removeAttribute(k) : this.setAttribute(k, v === true ? '' : v)
@@ -84,9 +84,14 @@ const wait = (a, b) =>
   : b ? new Promise(r => a.addEventListener(b, r, { once: true }))
   : Promise.allSettled(a.getAnimations({ subtree: true }).map(x => x.finished))
 
-const transition = fn => document.startViewTransition
-  ? document.startViewTransition(fn).finished
-  : Promise.resolve(fn())
+const transition = fn => {
+  if (!document.startViewTransition) return Promise.resolve(fn())
+  // weblin neutralises the whole-page root cross-fade with this class;
+  // without it every same-document transition flashes the entire page.
+  const root = document.documentElement
+  root.classList.add('weblin-same-vt')
+  return document.startViewTransition(fn).finished.finally(() => root.classList.remove('weblin-same-vt'))
+}
 
 const $ = (s, r = document) => r.querySelector(s)
 const $$ = (s, r = document) => [...r.querySelectorAll(s)]

@@ -1,8 +1,8 @@
 /**
- * sfc.js — minimal single-file components, plain JS. Load it with use="sfc".
+ * sfc.js — minimal single-file components. Load it with use="sfc".
  * <define-component> wraps a <template> (props: `name:type="default"`) with
- * optional <style>/<script>. The script runs once per instance, in order,
- * with `this` = { ...props, el }: no reactivity, directives or lifecycle.
+ * optional <style>/<script>. The script runs once per instance with
+ * `this` = { ...props, el }: no reactivity, directives or lifecycle.
  * API: uses.sfc.define(tag, template) · uses.sfc.register(root)
  */
 const uses = (window.uses ??= {})
@@ -50,9 +50,13 @@ export function define(tag, tpl) {
 }
 
 const load = async src => {
+  // src is page-relative, or relative to sfc.path when it is set.
+  const host = [...document.querySelectorAll('[use~="sfc"]')].find(e => e.hasAttribute('sfc.path'))
+  const path = host?.getAttribute('sfc.path') ?? ''
+  const base = new URL(path ? path.replace(/\/+$/, '') + '/' : '', location.href)
   const tag = src.split(/[\/\\]/).pop().split('?')[0].replace(/\.html$/i, '')
   try {
-    const r = await fetch(src)
+    const r = await fetch(new URL(src, base))
     if (!r.ok) throw new Error('HTTP ' + r.status)
     const tpl = new DOMParser().parseFromString(await r.text(), 'text/html').querySelector('template')
     if (!tpl) throw new Error('no <template>')

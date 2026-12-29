@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" use="sfc sugar">
+<html lang="en" use="sfc sugar" sfc.path="components">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -259,6 +259,43 @@ await test('sugar: el.state() as state', () => {
   eq(el.getAttribute('mode'), 'edit', 'value;')
   el.state({ on: false })
   eq(el.state('on'), false, 'removes;')
+  box.remove()
+})
+
+await test('sugar: take() moves the attribute between siblings', () => {
+  const box = make('<div><button>A</button><button>B</button></div>')
+  const [a, b] = box.querySelectorAll('button')
+  a.take('on')
+  eq(a.hasAttribute('on'), true, 'first on;')
+  eq(b.hasAttribute('on'), false, 'second off;')
+  b.take('on')
+  eq(a.hasAttribute('on'), false, 'first off;')
+  eq(b.hasAttribute('on'), true, 'second on;')
+  box.remove()
+})
+
+await test('sugar: transition() neutralises the root cross-fade', async () => {
+  const Real = document.startViewTransition
+  let seen = null
+  document.startViewTransition = fn => {
+    seen = document.documentElement.classList.contains('weblin-same-vt')
+    fn()
+    return { finished: Promise.resolve() }
+  }
+  try {
+    await transition(() => {})
+    eq(seen, true, 'class during the transition;')
+    eq(document.documentElement.classList.contains('weblin-same-vt'), false, 'removed after;')
+  } finally {
+    Real ? document.startViewTransition = Real : delete document.startViewTransition
+  }
+})
+
+await test('sugar: el.$ scopes to the element, uses.$ to the document', () => {
+  const box = make('<div id="scope-a"><span class="x">in</span></div><span class="x">out</span>')
+  const el = box.querySelector('#scope-a')
+  eq(el.$('.x').textContent, 'in', 'el.$;')
+  eq(uses.$('#scope-a'), el, 'uses.$;')
   box.remove()
 })
 
