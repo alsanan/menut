@@ -20,10 +20,18 @@ export default (el, { signal }) => {
   const itemOf = t => t?.closest ? items().find(c => c.contains(t)) : null
   const FIELDS = 'input,textarea,select,button,a[href],[contenteditable]'
 
-  const prep = () => items().forEach(c => {
-    if (!c.hasAttribute('tabindex') && !c.matches(FIELDS)) c.tabIndex = 0
-    if (!handleSel) c.style.touchAction = 'none'
-  })
+  const prep = () => {
+    const list = items()
+    list.forEach((c, i) => {
+      if (!c.hasAttribute('tabindex') && !c.matches(FIELDS)) c.tabIndex = 0
+      if (!handleSel) c.style.touchAction = 'none'
+      c.setAttribute('aria-keyshortcuts', 'Space ArrowUp ArrowDown ArrowLeft ArrowRight Home End Escape')
+      if (c.matches('li') || c.getAttribute('role') === 'listitem') {
+        c.setAttribute('aria-posinset', i + 1)
+        c.setAttribute('aria-setsize', list.length)
+      }
+    })
+  }
   if (handleSel) el.querySelectorAll(handleSel).forEach(h => (h.style.touchAction = 'none'))
   prep()
   const mo = new MutationObserver(prep)            // new children become focusable without re-wiring
@@ -49,6 +57,7 @@ export default (el, { signal }) => {
     const list = items()
     if (list.indexOf(item) === to) return false
     flip(() => el.insertBefore(item, list.filter(c => c !== item)[to] ?? null), item)
+    prep()                                    // keep aria-posinset / aria-setsize in sync
     return true
   }
 
@@ -107,6 +116,8 @@ export default (el, { signal }) => {
     prep()
   }
   el.addEventListener('pointerup', end, { signal })
+  // while a drag is active, the native drag of images/links/text must not start
+  el.addEventListener('dragstart', e => { if (drag) e.preventDefault() }, { signal })
   el.addEventListener('pointercancel', e => {
     if (!drag || e.pointerId !== drag.id) return
     place(drag.item, drag.from)

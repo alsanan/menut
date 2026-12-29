@@ -1,7 +1,7 @@
 /**
  * sugar.js — small helpers over the DOM you already have. No wrapper objects:
  * $() returns real elements and .on() returns the element, so everything chains
- * and mixes with plain DOM code.
+ * and mixes with plain DOM code. Everything is also exposed on window.uses.
  *
  *   $('#x')  $$('li')  el.$('.a')  el.$$('.a')       querySelector / querySelectorAll (array)
  *                                                    on an <input>/<img> (no children) el.$() searches from its
@@ -18,13 +18,17 @@
  *                                                    (<button commandfor="id" command="--saluda">)
  *   3rd arg is the usual options object, e.g. { signal }.
  *
+ *   el.state('on')                                   reads a state attribute
+ *   el.state({ on: true, mode: 'edit' })              sets/removes state attributes: attributes are the state
+ *   el.take('on')                                    class on el, removed from its siblings (tabs, menus)
+ *
  *   await wait(500)                                  sleep
  *   await wait(el, 'transitionend')                  next event on el
  *   await wait(el)                                   all running animations/transitions of el
  *   debounce(fn, ms=200)
  *   transition(() => …)                              View Transition if available, returns a promise
- *   el.take('on')                                    class on el, removed from its siblings (tabs, menus)
  */
+const uses = (window.uses ??= {})
 const debounce = (fn, ms = 200) => {
   let t
   return function (...a) { clearTimeout(t); t = setTimeout(() => fn.apply(this, a), ms) }
@@ -58,14 +62,19 @@ function on(spec, sel, fn, opts) {
   return this
 }
 
-const define = (proto, props) => { 
-    for (const [k, v] of Object.entries(props)) Object.defineProperty(proto, k, { value: v, configurable: true, writable: true }) 
+const define = (proto, props) => {
+    for (const [k, v] of Object.entries(props)) Object.defineProperty(proto, k, { value: v, configurable: true, writable: true })
 }
 const scope = el => /^(INPUT|IMG|HR|BR)$/.test(el.tagName) ? el.parentElement ?? el : el
 define(Element.prototype, {
   $(s) { return scope(this).querySelector(s) },
   $$(s) { return [...scope(this).querySelectorAll(s)] },
   take(cls) { for (const s of this.parentElement.children) s.classList.toggle(cls, s === this); return this },
+  state(s) {
+    if (typeof s === 'string') return this.hasAttribute(s)
+    for (const [k, v] of Object.entries(s)) v === false || v == null ? this.removeAttribute(k) : this.setAttribute(k, v === true ? '' : v)
+    return this
+  },
 })
 define(Document.prototype, { $(s) { return this.querySelector(s) }, $$(s) { return [...this.querySelectorAll(s)] } })
 define(EventTarget.prototype, { on })
@@ -79,5 +88,8 @@ const transition = fn => document.startViewTransition
   ? document.startViewTransition(fn).finished
   : Promise.resolve(fn())
 
-Object.assign(window, { $: (s, r = document) => r.querySelector(s), $$: (s, r = document) => [...r.querySelectorAll(s)], wait, debounce, transition })
+const $ = (s, r = document) => r.querySelector(s)
+const $$ = (s, r = document) => [...r.querySelectorAll(s)]
+Object.assign(window, { $, $$, wait, debounce, transition })
+Object.assign(uses, { $, $$, wait, debounce, transition, on: (el, ...a) => on.apply(el, a) })
 export { wait, debounce, transition }

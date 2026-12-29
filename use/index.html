@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>use.js — proves</title>
+<title>uses (use.js) — proves</title>
 <style>
   :root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif }
   body { max-width: 52rem; margin: 2rem auto; padding: 0 1rem }
@@ -44,7 +44,8 @@
 </head>
 <body>
 
-<h1>use.js — proves</h1>
+<h1>uses (use.js) — proves</h1>
+<p><a href="tests.html">tests</a> · <a href="cheatsheet.html">cheatsheet</a></p>
 <p>Cada comportament viu a l'element que l'usa: <code>use="…"</code>, <code>on:esdeveniment="…"</code> o un <code>onclick=""</code>/<code>oninput=""</code> natiu. L'únic script de la pàgina és el que mostra el registre i el que detecta els invokers. Serveix la carpeta per http (els mòduls no carreguen des de <code>file://</code>).</p>
 
 <h2>Registre d'esdeveniments</h2>
@@ -203,11 +204,13 @@
 
 <h2>Contingut dinàmic i <code>unwire</code></h2>
 <section class="dyn">
-  <p>Un bloc inserit després de la càrrega necessita <code>use.wire(contenidor)</code>. <code>unwire</code> neteja listeners i atributs.</p>
+  <p>Un bloc inserit després de la càrrega necessita <code>uses.wire(contenidor)</code>. <code>uses.unwire</code> neteja listeners i crida el cleanup dels behaviors; <code>uses.of(el)</code> dona els handles actius i <code>handle.destroy()</code> n'atura un de sol.</p>
   <div class="row">
-    <button id="inserta" onclick="const s = this.closest('.dyn').$('.slot'); s.insertAdjacentHTML('beforeend', '<ul use=&quot;sortable&quot;><li>Dinàmic 1</li><li>Dinàmic 2</li><li>Dinàmic 3</li></ul>'); use.wire(s)">Insereix llista + wire</button>
-    <button id="desfes" onclick="use.unwire(); out('unwire')">unwire de tot</button>
-    <button id="refes" onclick="use.wire(); out('wire')">wire de tot</button>
+    <button id="inserta" onclick="const s = this.closest('.dyn').$('.slot'); s.insertAdjacentHTML('beforeend', '<ul use=&quot;sortable&quot;><li>Dinàmic 1</li><li>Dinàmic 2</li><li>Dinàmic 3</li></ul>'); uses.wire(s)">Insereix llista + wire</button>
+    <button id="desfes" onclick="uses.unwire(); out('unwire')">unwire de tot</button>
+    <button id="refes" onclick="uses.wire(); out('wire')">wire de tot</button>
+    <button onclick="out('handles: ' + uses.of(document.getElementById('llista')).map(h => h.name).join(', '))">of(#llista)</button>
+    <button onclick="uses.of(document.getElementById('llista')).forEach(h => h.destroy()); out('destroy')">destroy sortable+on</button>
   </div>
   <div id="dyn" class="slot"></div>
 </section>

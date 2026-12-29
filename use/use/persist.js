@@ -65,7 +65,7 @@ export default (el, { signal }) => {
   }
 
   // ---- single field ----
-  if ('value' in el && el.localName !== 'li') {
+  if (el.matches('input, select, textarea')) {
     const check = el.type === 'checkbox', radio = el.type === 'radio', multi = el.type === 'select-multiple'
     if (saved != null) {
       if (check) el.checked = !!saved

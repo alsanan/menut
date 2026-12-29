@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>uses — tests</title>
+<style>
+  :root { color-scheme: light dark; font: 15px/1.5 system-ui, sans-serif }
+  body { max-width: 56rem; margin: 2rem auto; padding: 0 1rem }
+  h1 { font-size: 1.4rem }
+  #summary { font-weight: 700 }
+  #summary.good { color: seagreen }
+  #summary.bad { color: crimson }
+  #out { display: grid; gap: .25rem; margin: 1rem 0 }
+  #out > div { padding: .35rem .6rem; border-radius: 6px; background: #8881; font: .85rem/1.45 ui-monospace, monospace }
+  .ok { border-left: 4px solid seagreen }
+  .ko { border-left: 4px solid crimson; white-space: pre-wrap }
+  #sandbox { min-height: 1rem; border: 1px dashed #8886; border-radius: 8px; padding: .6rem; margin-top: 1.5rem }
+  #sandbox:empty::before { content: "sandbox (fixtures temporals)"; opacity: .5; font-size: .85rem }
+  #sandbox > * { margin: 0 }
+  [use~=sortable] { padding-left: 1.4rem }
+</style>
+</head>
+<body>
+<h1>uses · tests</h1>
+<p><a href="index.html">demo</a> · <a href="cheatsheet.html">cheatsheet</a></p>
+<p id="summary">Executant…</p>
+<p>Serveix la carpeta per HTTP (els mòduls no carreguen des de <code>file://</code>). Cap dependència externa.</p>
+<div id="out"></div>
+<div id="sandbox"></div>
+
+<script type="module" src="use.js"></script>
+<script type="module" src="sugar.js"></script>
+<script type="module">
+const out = document.getElementById('out')
+const sandbox = document.getElementById('sandbox')
+let pass = 0, fail = 0
+
+const eq = (a, b, msg = '') => {
+  if (a !== b) throw new Error(`${msg} esperava ${JSON.stringify(b)}, ha rebut ${JSON.stringify(a)}`)
+}
+const ok = (v, msg = 'no és cert') => { if (!v) throw new Error(msg) }
+const tick = (ms = 0) => new Promise(r => setTimeout(r, ms))
+
+async function test(name, fn) {
+  try {
+    await fn()
+    pass++
+    out.insertAdjacentHTML('beforeend', `<div class="ok">✔ ${name}</div>`)
+  } catch (e) {
+    fail++
+    out.insertAdjacentHTML('beforeend', `<div class="ko">✘ ${name}\n  ${e.message}</div>`)
+  }
+}
+
+const make = (html = '') => {
+  const box = document.createElement('div')
+  box.innerHTML = html
+  sandbox.append(box)
+  return box
+}
+
+await uses.ready
+
+await test('uses: el namespace ho aglutina tot', () => {
+  ok(uses instanceof Object)
+  ok(uses.behaviors instanceof Map)
+  for (const k of ['wire', 'unwire', 'define', 'of', '$', '$$', 'wait', 'debounce', 'transition', 'on'])
+    eq(typeof uses[k], 'function', `uses.${k};`)
+  ok(uses.ready && typeof uses.ready.then === 'function', 'uses.ready és un promise;')
+})
+
+await test('uses: define/of/destroy i cleanup', async () => {
+  let cleaned = 0
+  uses.define('prova', (el, { signal }) => {
+    el.dataset.wired = 'si'
+    signal.addEventListener('abort', () => cleaned++)
+    return () => cleaned++
+  })
+  const box = make('<p use="prova">hola</p>')
+  const el = box.firstElementChild
+  await uses.wire(box)
+  await tick()
+  eq(el.dataset.wired, 'si', 'el behavior ha corregut;')
+  const handles = uses.of(el)
+  eq(handles.length, 1, 'un handle;')
+  eq(handles[0].name, 'prova', 'nom del handle;')
+  handles[0].destroy()
+  eq(uses.of(el).length, 0, 'handle destruït;')
+  eq(cleaned, 2, 'abort + cleanup;')
+  uses.unwire(box); box.remove()
+})
+
+await test('uses: wire no duplica noms repetits', async () => {
+  uses.define('once-behavior', () => {})
+  const box = make('<div use="once-behavior once-behavior"></div>')
+  const el = box.firstElementChild
+  await uses.wire(box)
+  eq(uses.of(el).length, 1, 'noms repetits;')
+  uses.unwire(box)
+  eq(uses.of(el).length, 0, 'unwire;')
+  box.remove()
+})
+
+await test('on: on:click.once + caché de funcions', async () => {
+  let n = 0
+  window.__count = () => n++
+  const box = make('<button use="on" on:click.once="__count()">x</button><button use="on" on:click.once="__count()">y</button>')
+  await uses.wire(box)
+  const [a, b] = box.querySelectorAll('button')
+  a.click(); a.click(); b.click()
+  eq(n, 2, '.once per element;')
+  delete window.__count
+  uses.unwire(box); box.remove()
+})
+
+await test('on: await dins l\'atribut', async () => {
+  let done = false
+  window.__done = () => (done = true)
+  const box = make('<button use="on" on:click="await new Promise(r => setTimeout(r, 10)); __done()">x</button>')
+  await uses.wire(box)
+  box.querySelector('button').click()
+  await tick(30)
+  ok(done, 'await de nivell superior;')
+  delete window.__done
+  uses.unwire(box); box.remove()
+})
+
+await test('filter: sense accents, diverses paraules, event i [hidden] restaurat', async () => {
+  const box = make('<input use="filter" for="#llista"><ul id="llista"><li>Àrbre</li><li>Casa 10</li><li hidden>Amagat de sempre</li></ul>')
+  await uses.wire(box)
+  const q = box.querySelector('input'), list = box.querySelector('ul')
+  let detail = null
+  q.addEventListener('filtered', e => (detail = e.detail))
+  q.value = 'arbre'
+  q.dispatchEvent(new Event('input', { bubbles: true }))
+  eq(list.children[0].hidden, false, 'Àrbre visible;')
+  eq(list.children[1].hidden, true, 'Casa oculta;')
+  eq(list.children[2].hidden, true, 'la fila ja oculta continua oculta;')
+  eq(detail.shown, 1, 'shown;')
+  eq(detail.total, 3, 'total;')
+  q.value = 'casa 10'
+  q.dispatchEvent(new Event('input', { bubbles: true }))
+  eq(list.children[1].hidden, false, 'dues paraules;')
+  uses.unwire(box)
+  eq(list.children[2].hidden, true, '[hidden] original restaurat;')
+  eq(list.children[0].hidden, false, 'fila mostrada restaurada;')
+  box.remove()
+})
+
+await test('mask: formata, [complete] i validesa', async () => {
+  const box = make('<input use="mask" mask="000 00">')
+  await uses.wire(box)
+  const el = box.querySelector('input')
+  eq(el.maxLength, 6, 'maxlength;')
+  eq(el.inputMode, 'numeric', 'inputmode;')
+  el.value = '12345'
+  el.dispatchEvent(new Event('input', { bubbles: true }))
+  eq(el.value, '123 45', 'format;')
+  ok(el.hasAttribute('complete'), '[complete];')
+  eq(el.validity.customError, false, 'complet és vàlid;')
+  el.value = '1'
+  el.dispatchEvent(new Event('input', { bubbles: true }))
+  ok(!el.hasAttribute('complete'), 'incomplet no té [complete];')
+  ok(el.validity.customError, 'incomplet és invàlid;')
+  uses.unwire(box)
+  ok(!el.hasAttribute('complete'), 'unwire neteja [complete];')
+  eq(el.validity.customError, false, 'unwire neteja la validesa;')
+  box.remove()
+})
+
+await test('sort-table: text, número local (1.250 = 1250 a ca) i data-sort', async () => {
+  const box = make(`<table use="sort-table">
+    <thead><tr><th>Nom</th><th data-type="num">Preu</th><th>Data</th></tr></thead>
+    <tbody>
+      <tr><td>B</td><td>1.250</td><td data-sort="2024-01-01">1 gen 2024</td></tr>
+      <tr><td>A</td><td>9</td><td data-sort="2026-01-01">1 gen 2026</td></tr>
+    </tbody></table>`)
+  await uses.wire(box)
+  const [thName, thNum, thDate] = box.querySelectorAll('th')
+  const first = () => box.querySelector('tbody tr').cells[0].textContent
+  thNum.click()
+  eq(first(), 'A', 'num asc: 9 abans que 1250;')
+  eq(thNum.getAttribute('aria-sort'), 'ascending', 'aria-sort asc;')
+  thNum.click()
+  eq(first(), 'B', 'num desc;')
+  eq(thNum.getAttribute('aria-sort'), 'descending', 'aria-sort desc;')
+  thName.click()
+  eq(first(), 'A', 'text;')
+  thDate.click()
+  eq(first(), 'B', 'data-sort asc;')
+  eq(thDate.getAttribute('aria-sort'), 'ascending', 'aria-sort a la columna activa;')
+  eq(thNum.hasAttribute('aria-sort'), false, 'aria-sort únic;')
+  uses.unwire(box); box.remove()
+})
+
+await test('persist: camp, formulari i restauració', async () => {
+  const box = make('<input id="test-persist" use="persist"><form id="test-form" use="persist"><input name="a"></form>')
+  await uses.wire(box)
+  const el = box.querySelector('#test-persist')
+  const key = `persist:${location.pathname}#test-persist`
+  el.value = 'hola'
+  el.dispatchEvent(new Event('input', { bubbles: true }))
+  eq(JSON.parse(localStorage.getItem(key)), 'hola', 'camp guardat;')
+  const f = box.querySelector('form input')
+  f.value = 'x'
+  f.dispatchEvent(new Event('input', { bubbles: true }))
+  eq(JSON.parse(localStorage.getItem(`persist:${location.pathname}#test-form`)).a[0], 'x', 'formulari guardat;')
+  uses.unwire(box); box.remove()
+  const box2 = make('<input id="test-persist" use="persist">')
+  await uses.wire(box2)
+  eq(box2.querySelector('input').value, 'hola', 'restaurat;')
+  uses.unwire(box2); box2.remove()
+  localStorage.removeItem(key)
+  localStorage.removeItem(`persist:${location.pathname}#test-form`)
+})
+
+await test('sortable: teclat mou i emet sorted', async () => {
+  const box = make('<ul use="sortable"><li>A</li><li>B</li><li>C</li></ul>')
+  await uses.wire(box)
+  const list = box.querySelector('ul'), [a] = list.children
+  let detail = null
+  list.addEventListener('sorted', e => (detail = e.detail))
+  a.focus()
+  a.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
+  a.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+  a.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
+  eq([...list.children].map(c => c.textContent).join(''), 'BAC', 'ordre;')
+  eq(detail?.from, 0, 'from;')
+  eq(detail?.to, 1, 'to;')
+  eq(list.children[0].getAttribute('aria-posinset'), '1', 'aria-posinset;')
+  uses.unwire(box); box.remove()
+})
+
+await test('persist: ordre de fills (sortable persist)', async () => {
+  const box = make('<ul id="test-order" use="sortable persist"><li id="a">A</li><li id="b">B</li><li id="c">C</li></ul>')
+  await uses.wire(box)
+  const ul = box.querySelector('ul'), [a] = ul.children
+  a.focus()
+  a.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
+  a.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+  a.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
+  eq([...ul.children].map(c => c.id).join(''), 'bac', 'ordre mogut;')
+  const key = `persist:${location.pathname}#test-order`
+  eq(JSON.parse(localStorage.getItem(key)).join(''), 'bac', 'ordre guardat;')
+  uses.unwire(box); box.remove()
+  const box2 = make('<ul id="test-order" use="persist"><li id="c">C</li><li id="a">A</li><li id="b">B</li></ul>')
+  await uses.wire(box2)
+  eq([...box2.querySelector('ul').children].map(c => c.id).join(''), 'bac', 'ordre restaurat;')
+  uses.unwire(box2); box2.remove()
+  localStorage.removeItem(key)
+})
+
+await test('sugar: el.state() com a estat', () => {
+  const box = make('<p>x</p>')
+  const el = box.firstElementChild
+  eq(el.state('on'), false, 'llegeix absent;')
+  el.state({ on: true, mode: 'edit' })
+  eq(el.state('on'), true, 'llegeix present;')
+  eq(el.getAttribute('mode'), 'edit', 'valor;')
+  el.state({ on: false })
+  eq(el.state('on'), false, 'esborra;')
+  box.remove()
+})
+
+await test('copy: carrega el mòdul i exposa handle', async () => {
+  const box = make('<button use="copy" text="hola">c</button>')
+  await uses.wire(box)
+  const btn = box.querySelector('button')
+  ok(uses.behaviors.has('copy'), 'behavior registrat;')
+  eq(uses.of(btn)[0].name, 'copy', 'handle;')
+  uses.unwire(box); box.remove()
+})
+
+const summary = document.getElementById('summary')
+summary.textContent = `${pass} passats · ${fail} fallats`
+summary.className = fail ? 'bad' : 'good'
+document.title = `${fail ? '✘' : '✔'} uses tests`
+console.log(`uses tests: ${pass} passats, ${fail} fallats`)
+</script>
+</body>
+</html>

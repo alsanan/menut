@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>use.js · sugar.js · behaviors — Cheatsheet</title>
+<title>uses · sugar.js · behaviors — Cheatsheet</title>
 <style>
 :root{color-scheme:light;--ink:#20252d;--muted:#667085;--line:#e4e7ec;--soft:#f5f7fa;--accent:#3157c8;--accent-soft:#edf2ff;--green:#16794b;--radius:12px}
 *{box-sizing:border-box}
@@ -55,15 +55,16 @@ footer{display:flex;justify-content:space-between;gap:12px;border-top:1px solid 
 <main>
 <section class="sheet">
 <header>
-<div class="eyebrow">Menut · use.js</div>
-<h1>use.js · sugar.js · behaviors</h1>
+<div class="eyebrow">Menut · uses</div>
+<h1>uses · sugar.js · behaviors</h1>
 <p class="lede">An HTML-first primer · no compilation · behavior lives on the element</p>
 <div class="meta"><span>Cheatsheet · 1 of 2</span><span>Demo: <a href="https://ixis.app/labs/menut/use">ixis.app/labs/menut/use</a></span></div>
 </header>
 
-<h2>0 · The five-part map</h2>
+<h2>0 · The map</h2>
 <table>
 <tr><th>Area</th><th>Module</th><th>Purpose</th></tr>
+<tr><td>Namespace</td><td><code>uses</code></td><td><code>window.uses</code>: loader + sugar + registry</td></tr>
 <tr><td>Loader</td><td><code>use.js</code></td><td>Connects <code>[use]</code></td></tr>
 <tr><td>Sugar</td><td><code>sugar.js</code></td><td><code>$</code>, <code>.on</code>, <code>wait</code>…</td></tr>
 <tr><td>Attributes</td><td><code>on.js</code></td><td><code>on:event="…"</code></td></tr>
@@ -73,26 +74,32 @@ footer{display:flex;justify-content:space-between;gap:12px;border-top:1px solid 
 <pre><code>index.html
 use.js
 sugar.js
+tests.html
 use/
   on  sortable  filter  sort-table
   copy  mask  persist   (.js)</code></pre>
-<p class="note">Serve over HTTP (or HTTPS), not <code>file://</code>.</p>
+<p class="note">One namespace (<code>uses</code>), one protocol: attributes in · events out · attributes as state. Serve over HTTP (or HTTPS), not <code>file://</code>.</p>
 
-<h2>1 · use.js loader</h2>
+<h2>1 · uses · loader (use.js)</h2>
 <pre><code>&lt;script type="module" src="use.js"&gt;&lt;/script&gt;
 &lt;script type="module" src="use.js"
-        path="./use"&gt;&lt;/script&gt;
+        path="./use"&gt;&lt;/script&gt;   &lt;!-- page-relative --&gt;
 
 &lt;ul use="sortable"&gt;
 &lt;input use="filter mask persist"&gt;</code></pre>
 <table>
 <tr><th>Contract</th><td><code>export default (el, {signal}) =&gt; {}</code></td></tr>
-<tr><th><code>signal</code></th><td>Aborted on <code>unwire</code>; pass it to <code>addEventListener(…, {signal})</code>.</td></tr>
+<tr><th><code>signal</code></th><td>Aborted on <code>unwire</code> / <code>destroy()</code>; pass it to <code>addEventListener(…, {signal})</code>.</td></tr>
+<tr><th>Cleanup</th><td>A behavior may return a function (or <code>{ destroy }</code>): it runs on <code>unwire</code> / <code>destroy()</code>.</td></tr>
 <tr><th>Arguments</th><td>The element's attributes (<code>for</code>, <code>mask</code>…).</td></tr>
-<tr><th><code>use.wire(root)</code></th><td>Connects <code>[use]</code> elements inside <code>root</code>; returns a promise.</td></tr>
-<tr><th><code>use.unwire(root)</code></th><td>Aborts and disconnects.</td></tr>
-<tr><th>Order</th><td>Imports all modules, then executes them in DOM order.</td></tr>
-<tr><th>No observers</th><td>For new content, call <code>use.wire(content)</code>.</td></tr>
+<tr><th><code>uses.wire(root)</code></th><td>Connects <code>[use]</code> elements inside <code>root</code> (and <code>root</code> itself); returns a promise.</td></tr>
+<tr><th><code>uses.unwire(root)</code></th><td>Aborts every behavior and runs its cleanup.</td></tr>
+<tr><th><code>uses.ready</code></th><td>Promise of the initial wiring.</td></tr>
+<tr><th><code>uses.define(name, fn)</code></th><td>Registers a behavior with no file; <code>fn(el, {signal})</code>.</td></tr>
+<tr><th><code>uses.behaviors</code></th><td><code>Map(name → behavior)</code>: introspect or override.</td></tr>
+<tr><th><code>uses.of(el)</code></th><td>Active handles: <code>[{ name, el, signal, destroy() }]</code>.</td></tr>
+<tr><th>Order</th><td>Imports all modules (once, cached by URL), then executes them in DOM order.</td></tr>
+<tr><th>No observers</th><td>For new content, call <code>uses.wire(content)</code>.</td></tr>
 </table>
 
 <h2>2 · sugar.js selectors</h2>
@@ -127,8 +134,10 @@ el.on('click', fn, { signal })</code></pre>
 <tr><td><code>debounce(fn, ms=200)</code></td><td>Return a debounced function.</td></tr>
 <tr><td><code>await transition(fn)</code></td><td>Run a View Transition, or call directly as a fallback.</td></tr>
 <tr><td><code>el.take('on')</code></td><td>Apply a class to <code>el</code>, removing it from siblings.</td></tr>
+<tr><td><code>el.state('on')</code></td><td>Reads a state attribute.</td></tr>
+<tr><td><code>el.state({ on: true, mode: 'edit' })</code></td><td>Sets/removes state attributes: attributes are the state.</td></tr>
 </table>
-<p class="small">Globals: <code>$</code>, <code>$$</code>, <code>wait</code>, <code>debounce</code>, <code>transition</code>. No <code>_</code> (that belongs to <code>templates.js</code>).</p>
+<p class="small">Globals are shorthands: <code>$</code>, <code>$$</code>, <code>wait</code>, <code>debounce</code>, <code>transition</code>; the same functions live on <code>uses</code>. No <code>_</code>: that is Menut's global (<code>window._</code>); this layer's namespace is <code>uses</code> (<code>window.uses</code>).</p>
 
 <h2>3 · on.js attribute listeners</h2>
 <pre><code>&lt;ul use="sortable on" on:sorted="out(e)"&gt;
@@ -140,14 +149,15 @@ el.on('click', fn, { signal })</code></pre>
 <ul>
 <li><code>e</code> = event · <code>this</code> = element · top-level <code>await</code> is supported.</li>
 <li>Names and modifiers follow sugar.js; <code>=</code> is not valid in an attribute: use <code>debounce.400</code>.</li>
-<li>CSP: requires <code>unsafe-eval</code> · imports <code>../sugar.js</code>.</li>
+<li>Compiled functions are cached per expression; <code>sugar.js</code> is loaded next to <code>use.js</code> if the page did not.</li>
+<li>CSP: requires <code>unsafe-eval</code>.</li>
 </ul>
-<footer><span>Weblin · Menut · use.js</span><span>Page 1 / 2</span></footer>
+<footer><span>Weblin · Menut · uses</span><span>Page 1 / 2</span></footer>
 </section>
 
 <section class="sheet">
 <header>
-<div class="eyebrow">Menut · use.js</div>
+<div class="eyebrow">Menut · uses</div>
 <h1>Behaviors · native · custom</h1>
 <p class="lede">The same areas, with the details of each piece</p>
 <div class="meta"><span>Cheatsheet · 2 of 2</span><span>Demo: <a href="https://ixis.app/labs/menut/use">ixis.app/labs/menut/use</a></span></div>
@@ -172,6 +182,7 @@ el.on('click', fn, { signal })</code></pre>
 <li>Mouse, touch, and stylus (5 px threshold); supports lists and grids.</li>
 <li>Keyboard: Space/Enter grabs · Arrow/Home/End moves · Space/Enter drops · Esc cancels.</li>
 <li>Without <code>handle</code>, dragging does not start from fields, buttons, or links.</li>
+<li>Focusable items get <code>aria-keyshortcuts</code>; list items also get <code>aria-posinset</code>/<code>aria-setsize</code>, kept in sync after every move.</li>
 <li>Commands: <code>--reverse</code>, <code>--shuffle</code>. Animation: 160 ms; respects <code>prefers-reduced-motion</code>.</li>
 </ul>
 
@@ -259,6 +270,7 @@ export default (el, { signal }) =&gt; {
 <ul>
 <li>Listen only on the element itself; never use <code>document.addEventListener</code>.</li>
 <li>Emit <code>CustomEvent</code> with <code>bubbles: true</code>. State is expressed through attributes (for example, <code>[grabbed]</code>).</li>
+<li>Or return a cleanup function (or <code>{ destroy }</code>): <code>unwire()</code> and <code>handle.destroy()</code> call it.</li>
 <li>If restoring state, dispatch events with <code>setTimeout</code>.</li>
 </ul>
 
@@ -274,8 +286,9 @@ export default (el, { signal }) =&gt; {
 <li>CSP: <code>unsafe-eval</code> for <code>on.js</code> / <code>unsafe-inline</code> for <code>on…=""</code>.</li>
 <li><code>persist</code> stores data in plain-text <code>localStorage</code>: do not store sensitive information.</li>
 <li>Tested in real Chromium; not yet tested on real touch devices, Firefox, or Safari.</li>
+<li>Tests: open <code>tests.html</code> in a browser.</li>
 </ul>
-<footer><span>Weblin · Menut · use.js</span><span>Page 2 / 2</span></footer>
+<footer><span>Weblin · Menut · uses</span><span>Page 2 / 2</span></footer>
 </section>
 </main>
 </body>
