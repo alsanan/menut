@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="ca" use="sfc sugar">
+<html lang="en" use="sfc sugar">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="uses — una capa de behaviors sobre HTML: atributs d'entrada, esdeveniments de sortida i atributs com a estat.">
-<title>uses — behaviors HTML-first</title>
+<meta name="description" content="uses — a behavior layer over HTML: attributes in, events out, DOM attributes as state.">
+<title>uses — HTML-first behaviors</title>
 <link rel="stylesheet" href="https://weblin.org/css.css">
 <style>
   html { scroll-behavior: smooth; }
@@ -33,6 +33,12 @@
   [use~=sortable] > [dragging] { opacity: .5; outline: 2px dashed currentColor; }
   [use~=sortable] > [grabbed] { outline: 3px solid var(--fg); }
 
+  /* sort-table: the aria-sort hook is the indicator */
+  th { cursor: pointer; }
+  th[aria-sort] { color: var(--fg); }
+  th[aria-sort="ascending"]::after { content: " ▲"; }
+  th[aria-sort="descending"]::after { content: " ▼"; }
+
   /* sugar demos */
   .tabs button.on { background: var(--black); color: var(--black-fg); }
   button[on] { background: var(--green); color: var(--green-fg-solid); }
@@ -50,19 +56,19 @@
 </head>
 <body>
 
-<button id="theme" fab aria-label="Canvia el tema">◐</button>
+<button id="theme" fab aria-label="Toggle theme">◐</button>
 
 <div container>
 
   <header repel style="padding-block: var(--space-4)">
     <a href="#" style="text-decoration:none">
       <strong style="font-size: var(--fs-lg); letter-spacing: -.03em">uses</strong>
-      <small>behaviors HTML-first</small>
+      <small>HTML-first behaviors</small>
     </a>
     <nav>
       <ul>
         <li><a href="#behaviors">Behaviors</a></li>
-        <li><a href="#dades">Dades → HTML</a></li>
+        <li><a href="#data">Data → HTML</a></li>
         <li><a href="#sfc">SFC</a></li>
         <li><a href="cheatsheet.html">Cheatsheet</a></li>
         <li><a href="tests.html">Tests</a></li>
@@ -73,19 +79,19 @@
   <section hero>
     <h1 display>uses</h1>
     <p style="font-size: var(--fs-lg); max-width: 62ch; margin-inline: auto">
-      Una capa de <strong>behaviors</strong> sobre HTML: els atributs són l'entrada,
-      els esdeveniments la sortida i els atributs del DOM l'estat. Sense build,
-      sense dependències i amb un sol namespace: <code>uses</code>.
+      A layer of <strong>behaviors</strong> over HTML: attributes are the input,
+      events are the output and the DOM attributes are the state. No build,
+      no dependencies and a single namespace: <code>uses</code>.
     </p>
     <div cluster center style="margin-block: var(--space-3)">
       <kbd lines>HTML-first</kbd>
       <kbd lines>Vanilla JS</kbd>
-      <kbd lines>Sense build</kbd>
-      <kbd lines>Un namespace</kbd>
-      <kbd lines>Degradació nativa</kbd>
+      <kbd lines>No build</kbd>
+      <kbd lines>One namespace</kbd>
+      <kbd lines>Native fallback</kbd>
     </div>
     <div cluster center>
-      <a href="#behaviors"><button primary>Explora els behaviors</button></a>
+      <a href="#behaviors"><button primary>Explore the behaviors</button></a>
       <a href="cheatsheet.html"><button secondary>Cheatsheet</button></a>
     </div>
   </section>
@@ -95,29 +101,29 @@
   <div class="docs">
     <aside>
       <nav>
-        <a href="#installacio">Instal·lació</a>
+        <a href="#install">Installation</a>
         <a href="#behaviors">Behaviors</a>
-        <a href="#dades">Dades → HTML</a>
-        <a href="#sfc">Components SFC</a>
+        <a href="#data">Data → HTML</a>
+        <a href="#sfc">SFC components</a>
         <a href="#sugar">Sugar</a>
-        <a href="#api">API de JS</a>
-        <a href="#links">Referències</a>
+        <a href="#api">JS API</a>
+        <a href="#links">References</a>
       </nav>
     </aside>
 
     <main>
 
       <!-- ============================================================ -->
-      <section id="installacio">
-        <h2>Instal·lació</h2>
-        <p>Un sol script de mòdul. Els companions opcionals es demanen amb l'atribut <code>use</code> de qualsevol element (per conveni, <code>&lt;html&gt;</code>):</p>
+      <section id="install">
+        <h2>Installation</h2>
+        <p>A single module script. Optional companions are requested with the <code>use</code> attribute of any element (by convention, <code>&lt;html&gt;</code>):</p>
         <pre><code>&lt;script type="module" src="use.js"&gt;&lt;/script&gt;
 
-&lt;html use="sfc sugar"&gt;   &lt;!-- opcional --&gt;</code></pre>
-        <p>Els behaviors viuen a <code>use/</code> al costat de <code>use.js</code>. Cadascun s'importa una sola vegada (caché per URL) i s'executa sobre l'element que el declara:</p>
+&lt;html use="sfc sugar"&gt;   &lt;!-- optional --&gt;</code></pre>
+        <p>Behaviors live in <code>use/</code> next to <code>use.js</code>. Each one is imported only once (cached by URL) and runs on the element that declares it:</p>
         <pre><code>&lt;ul use="sortable on" on:sorted="..."&gt;
 &lt;input use="filter mask persist"&gt;</code></pre>
-        <p><small>Serveix la carpeta per HTTP: els mòduls no carreguen des de <code>file://</code>.</small></p>
+        <p><small>Serve the folder over HTTP: modules do not load from <code>file://</code>.</small></p>
       </section>
 
       <hr>
@@ -125,132 +131,132 @@
       <!-- ============================================================ -->
       <section id="behaviors">
         <h2>Behaviors</h2>
-        <p>Un behavior és un mòdul ES amb una funció per defecte: <code>(el, { signal }) =&gt; {}</code>. Els arguments surten dels atributs de l'element, i <code>signal</code> s'avorta en fer <code>unwire()</code>, així que els listeners amb <code>{ signal }</code> es netegen sols. Pot retornar una funció de cleanup o un objecte que queda exposat a <code>uses.of(el)[0].api</code>.</p>
+        <p>A behavior is an ES module with a default function: <code>(el, { signal }) =&gt; {}</code>. Arguments come from the element's attributes, and <code>signal</code> is aborted on <code>unwire()</code>, so listeners added with <code>{ signal }</code> clean themselves up. It may return a cleanup function or an object exposed as <code>uses.of(el)[0].api</code>.</p>
 
-        <h3>Registre d'esdeveniments</h3>
-        <pre id="log">(buit)</pre>
+        <h3>Event log</h3>
+        <pre id="log">(empty)</pre>
 
         <h3 id="sortable">sortable</h3>
-        <p>Reordena els fills directes amb ratolí, touch o teclat: <kbd>Espai</kbd> agafa, fletxes mouen, <kbd>Espai</kbd> deixa, <kbd>Esc</kbd> cancel·la. Els fills nous es fan focusables sols.</p>
+        <p>Reorders the direct children with mouse, touch or keyboard: <kbd>Space</kbd> grabs, arrows move, <kbd>Space</kbd> drops, <kbd>Esc</kbd> cancels. New children become focusable automatically.</p>
         <div class="demo">
           <ul use="sortable on" on:sorted="log('sorted', e.detail.from + ' → ' + e.detail.to)">
-            <li>Un</li><li>Dos</li><li>Tres</li><li>Quatre</li>
+            <li>One</li><li>Two</li><li>Three</li><li>Four</li>
           </ul>
           <div cluster style="margin-top: var(--space-3)">
-            <button commandfor="cmd-list" command="--reverse">Inverteix</button>
-            <button commandfor="cmd-list" command="--shuffle">Barreja</button>
+            <button commandfor="cmd-list" command="--reverse">Reverse</button>
+            <button commandfor="cmd-list" command="--shuffle">Shuffle</button>
             <small>Invokers: Chrome 135+ · Firefox 144+ · Safari 26.2+</small>
           </div>
           <ul id="cmd-list" use="sortable">
-            <li>Alfa</li><li>Beta</li><li>Gamma</li><li>Delta</li>
+            <li>Alpha</li><li>Beta</li><li>Gamma</li><li>Delta</li>
           </ul>
         </div>
 
         <h3 id="filter">filter + sort-table</h3>
-        <p>El filtre ignora accents i majúscules; totes les paraules han de coincidir. Les capçaleres ordenen amb <code>Intl.Collator</code> i <code>data-sort</code> mana sobre el text.</p>
+        <p>The filter ignores accents and case; every word must match. Headers sort with <code>Intl.Collator</code> and <code>data-sort</code> wins over the cell text.</p>
         <div class="demo">
-          <input use="filter" for="#taula-demo" placeholder="Filtra… (prova «arbre» o «casa 10»)" type="search">
-          <table id="taula-demo" use="sort-table">
-            <thead><tr><th>Nom</th><th data-type="num">Preu (€)</th><th>Data</th></tr></thead>
+          <input use="filter" for="#table-demo" placeholder="Filter… (try «cafe» or «house 10»)" type="search">
+          <table id="table-demo" use="sort-table">
+            <thead><tr><th>Name</th><th data-type="num">Price (€)</th><th>Date</th></tr></thead>
             <tbody>
-              <tr><td>Àrbre</td><td>10,5</td><td data-sort="2026-03-01">1 de març</td></tr>
-              <tr><td>cas</td><td>2</td><td data-sort="2025-12-24">24 de desembre</td></tr>
-              <tr><td>Bé</td><td>30</td><td data-sort="2026-01-15">15 de gener</td></tr>
-              <tr><td>Ou</td><td>100</td><td data-sort="2024-07-04">4 de juliol</td></tr>
-              <tr><td>Casa 2</td><td>9</td><td data-sort="2026-11-30">30 de novembre</td></tr>
-              <tr><td>Casa 10</td><td>1.250</td><td data-sort="2026-06-10">10 de juny</td></tr>
+              <tr><td>Café</td><td>10.5</td><td data-sort="2026-03-01">Mar 1, 2026</td></tr>
+              <tr><td>case</td><td>2</td><td data-sort="2025-12-24">Dec 24, 2025</td></tr>
+              <tr><td>Bay</td><td>30</td><td data-sort="2026-01-15">Jan 15, 2026</td></tr>
+              <tr><td>Egg</td><td>100</td><td data-sort="2024-07-04">Jul 4, 2024</td></tr>
+              <tr><td>House 2</td><td>9</td><td data-sort="2026-11-30">Nov 30, 2026</td></tr>
+              <tr><td>House 10</td><td>1,250</td><td data-sort="2026-06-10">Jun 10, 2026</td></tr>
             </tbody>
           </table>
-          <small>El preu és numèric per locale: <code>1.250</code> és 1250 en <code>ca</code>.</small>
+          <small>Numbers follow the page locale: <code>1,250</code> is 1250 in <code>en</code>.</small>
         </div>
 
         <h3 id="copy-mask">copy + mask</h3>
         <div class="demo">
-          <pre id="codi-demo">bun create weblin projecte &amp;&amp; cd projecte</pre>
+          <pre id="code-demo">bun create weblin project &amp;&amp; cd project</pre>
           <div cluster>
-            <button use="copy" for="#codi-demo" on:copied="log('copiat')">Copia el bloc</button>
-            <button use="copy" text="hola@exemple.org">Copia un text</button>
-            <input size="m" placeholder="Comprova el porta-retalls">
+            <button use="copy" for="#code-demo" on:copied="log('copied')">Copy the block</button>
+            <button use="copy" text="hello@example.org">Copy a text</button>
+            <input size="m" placeholder="Check the clipboard">
           </div>
           <div cluster style="margin-top: var(--space-3)">
-            <label>Telèfon <input use="mask" mask="000 00 00 00" size="auto"></label>
-            <label>Data <input use="mask" mask="00/00/0000" placeholder="dd/mm/aaaa" size="auto"></label>
+            <label>Phone <input use="mask" mask="000 00 00 00" size="auto"></label>
+            <label>Date <input use="mask" mask="00/00/0000" placeholder="dd/mm/yyyy" size="auto"></label>
           </div>
-          <small>Verd = complet (<code>[complete]</code>), roig = incomplet (<code>:invalid</code>).</small>
+          <small>Green = complete (<code>[complete]</code>), red = incomplete (<code>:invalid</code>).</small>
         </div>
 
         <h3 id="persist">persist</h3>
-        <p>Guarda l'estat a <code>localStorage</code> (o <code>sessionStorage</code> amb <code>store="session"</code>) i el restaura en tornar. En restaurar dispara events reals <code>input</code>/<code>change</code>, així que altres behaviors reaccionen.</p>
+        <p>Stores state in <code>localStorage</code> (or <code>sessionStorage</code> with <code>store="session"</code>) and restores it on return. On restore it fires real <code>input</code>/<code>change</code> events, so other behaviors react.</p>
         <div class="demo">
-          <form id="perfil-demo" use="persist">
-            <label>Nom <input name="nom"></label>
-            <label>Ciutat <select name="ciutat"><option>València</option><option>Alacant</option><option>Castelló</option></select></label>
-            <label><input type="checkbox" name="avis" value="1"> Vull rebre avisos</label>
-            <button type="reset" secondary>Reinicia (esborra el guardat)</button>
+          <form id="profile-demo" use="persist">
+            <label>Name <input name="name"></label>
+            <label>City <select name="city"><option>London</option><option>Paris</option><option>Berlin</option></select></label>
+            <label><input type="checkbox" name="news" value="1"> Send me updates</label>
+            <button type="reset" secondary>Reset (clears storage too)</button>
           </form>
-          <details id="ajuda-demo" use="persist">
-            <summary>Ajuda (obert/tancat es recorda)</summary>
-            <p>Recarrega la pàgina: aquest detall i el formulari de dalt tornen com estaven.</p>
+          <details id="help-demo" use="persist">
+            <summary>Help (open/closed is remembered)</summary>
+            <p>Reload the page: this detail and the form above come back as they were.</p>
           </details>
         </div>
 
         <h3 id="on">on: + sugar</h3>
-        <p><code>on:event.modificador="codi"</code> compila l'atribut amb <code>this</code> = element, <code>e</code> = event i <code>await</code> de nivell superior. Els modificadors són els de <code>sugar.js</code>: <code>.once .prevent .stop .self .outside .debounce.400</code>…</p>
+        <p><code>on:event.modifier="code"</code> compiles the attribute with <code>this</code> = element, <code>e</code> = event and top-level <code>await</code>. Modifiers come from <code>sugar.js</code>: <code>.once .prevent .stop .self .outside .debounce.400</code>…</p>
         <div class="demo">
           <div cluster>
             <button use="on" on:click.once="log('click.once')">once</button>
-            <button use="on" on:click="log('espera…'); await wait(500); log('…500 ms després')">await wait(500)</button>
-            <input use="on" on:input.debounce.400="log('debounce: ' + this.value)" placeholder="Escriu ràpid…">
+            <button use="on" on:click="log('wait…'); await wait(500); log('…500 ms later')">await wait(500)</button>
+            <input use="on" on:input.debounce.400="log('debounce: ' + this.value)" placeholder="Type fast…">
           </div>
           <div id="tabs-demo" class="tabs" cluster style="margin-top: var(--space-3)">
-            <button class="on" onclick="this.take('on')">Una</button>
-            <button onclick="this.take('on')">Dues</button>
-            <button onclick="this.take('on')">Tres</button>
+            <button class="on" onclick="this.take('on')">One</button>
+            <button onclick="this.take('on')">Two</button>
+            <button onclick="this.take('on')">Three</button>
           </div>
-          <small><code>this.take('on')</code> posa la classe a l'element i la lleva als germans.</small>
+          <small><code>this.take('on')</code> puts the class on the element and removes it from its siblings.</small>
         </div>
       </section>
 
       <hr>
 
       <!-- ============================================================ -->
-      <section id="dades">
-        <h2>Dades → HTML</h2>
-        <p>Tres behaviors petits i compostables: <code>sse</code> rep, <code>render</code> aplica un <code>&lt;template&gt;</code> a un objecte i <code>html</code> injecta HTML. Es comuniquen per esdeveniments, i el mateix event pot alimentar-los tots dos.</p>
+      <section id="data">
+        <h2>Data → HTML</h2>
+        <p>Three small composable behaviors: <code>sse</code> receives, <code>render</code> applies a <code>&lt;template&gt;</code> to an object and <code>html</code> injects HTML. They talk through events, and the same event can feed both of them.</p>
 
         <h3 id="render">render</h3>
-        <p><code>{{ dotted.path }}</code> s'interpola al text i als atributs (mai com a HTML). Un array renderitza la plantilla una vegada per element. Modes: <code>inner</code> (per defecte), <code>append</code>, <code>prepend</code>, <code>before</code>, <code>after</code>.</p>
+        <p><code>{{ dotted.path }}</code> is interpolated in text and attributes (never as HTML). An array renders the template once per item. Modes: <code>inner</code> (default), <code>replace</code>, <code>append</code>, <code>prepend</code>, <code>before</code>, <code>after</code>.</p>
         <div class="demo">
-          <template id="fila"><li><b>{{name}}</b> <small>{{email}}</small></li></template>
-          <ul id="zona-render" use="render" template="#fila" mode="append"
-              json='[{"name":"Ana","email":"ana@exemple.org"}]'></ul>
+          <template id="row"><li><b>{{name}}</b> <small>{{email}}</small></li></template>
+          <ul id="render-zone" use="render" template="#row" mode="append"
+              json='[{"name":"Ana","email":"ana@example.org"}]'></ul>
           <div cluster style="margin-top: var(--space-3)">
-            <button commandfor="zona-render" command="--render"
-                    json='{"name":"Luis","email":"luis@exemple.org"}'>+ via invoker</button>
-            <button commandfor="zona-render" command="--clear">Neteja</button>
-            <button onclick="uses.of(document.getElementById('zona-render')).find(h => h.name === 'render').api.render({ name: 'API', email: 'api@exemple.org' })">+ via API</button>
+            <button commandfor="render-zone" command="--render"
+                    json='{"name":"Luis","email":"luis@example.org"}'>+ via invoker</button>
+            <button commandfor="render-zone" command="--clear">Clear</button>
+            <button onclick="uses.of(document.getElementById('render-zone')).find(h => h.name === 'render').api.render({ name: 'API', email: 'api@example.org' })">+ via API</button>
           </div>
         </div>
 
         <h3 id="html">html</h3>
-        <p>Injecta un string, un node o una llista de nodes. És HTML cru i explícit: els scripts inserits així no s'executen, però el contingut és de confiança. Fonts: <code>from</code> (selector), <code>url</code> (fetch) o un event.</p>
+        <p>Injects a string, a node or a node list. It is explicit raw HTML: scripts inserted this way do not run, but the content is trusted. Sources: <code>from</code> (selector), <code>url</code> (fetch) or an event.</p>
         <div class="demo">
-          <div id="zona-html" use="html" mode="append"></div>
+          <div id="html-zone" use="html" mode="append"></div>
           <div cluster style="margin-top: var(--space-3)">
-            <button commandfor="zona-html" command="--html" html="<mark>hola des d'un invoker</mark>">HTML via invoker</button>
-            <button commandfor="zona-html" command="--clear">Neteja</button>
+            <button commandfor="html-zone" command="--html" html="<mark>hello from an invoker</mark>">HTML via invoker</button>
+            <button commandfor="html-zone" command="--clear">Clear</button>
           </div>
         </div>
 
         <h3 id="sse">sse</h3>
-        <p><code>sse</code> obre un <code>EventSource</code> i emet un event <code>sse</code> amb <code>{ data, json, event, id, url }</code>. Aquí simulem el mateix event per veure la composició; amb un servidor seria <code>&lt;div use="sse render html" src="/events"&gt;</code>.</p>
+        <p><code>sse</code> opens an <code>EventSource</code> and emits an <code>sse</code> event with <code>{ data, json, event, id, url }</code>. Here we simulate the same event to show the composition; with a server it would be <code>&lt;div use="sse render html" src="/events"&gt;</code>.</p>
         <div class="demo">
-          <div id="zona-sse" use="render html" template="#fila" event="sse" mode="append"></div>
+          <div id="sse-zone" use="render html" template="#row" event="sse" mode="append"></div>
           <button style="margin-top: var(--space-3)"
-            onclick="document.getElementById('zona-sse').dispatchEvent(new CustomEvent('sse', { bubbles: true, detail: { data: '<mark>fragment HTML</mark>', json: { name: 'SSE', email: 'sse@exemple.org' } } }))">
-            Simula un missatge SSE
+            onclick="document.getElementById('sse-zone').dispatchEvent(new CustomEvent('sse', { bubbles: true, detail: { data: '<mark>HTML fragment</mark>', json: { name: 'SSE', email: 'sse@example.org' } } }))">
+            Simulate an SSE message
           </button>
-          <small>El mateix event alimenta <code>render</code> (JSON) i <code>html</code> (HTML cru).</small>
+          <small>The same event feeds <code>render</code> (JSON) and <code>html</code> (raw HTML).</small>
         </div>
       </section>
 
@@ -258,31 +264,31 @@
 
       <!-- ============================================================ -->
       <section id="sfc">
-        <h2>Components SFC</h2>
-        <p><code>sfc.js</code> és un carregador mínim (3K): un <code>&lt;template&gt;</code> amb props tipades i un <code>&lt;script&gt;</code> que s'executa una vegada per instància amb <code>this</code> = props + <code>el</code>. Sense directives ni reactivitat: DOM pur dins del component.</p>
-        <pre><code>&lt;define-component name="x-saluda"&gt;
-  &lt;template qui:string="món"&gt;
-    &lt;p&gt;Hola, &lt;b&gt;&lt;/b&gt;!&lt;/p&gt;
-    &lt;script&gt;this.el.querySelector('b').textContent = this.qui&lt;/script&gt;
+        <h2>SFC components</h2>
+        <p><code>sfc.js</code> is a minimal loader (3K): a <code>&lt;template&gt;</code> with typed props and a <code>&lt;script&gt;</code> that runs once per instance with <code>this</code> = props + <code>el</code>. No directives or reactivity: plain DOM inside the component.</p>
+        <pre><code>&lt;define-component name="x-greet"&gt;
+  &lt;template who:string="world"&gt;
+    &lt;p&gt;Hello, &lt;b&gt;&lt;/b&gt;!&lt;/p&gt;
+    &lt;script&gt;this.el.querySelector('b').textContent = this.who&lt;/script&gt;
   &lt;/template&gt;
 &lt;/define-component&gt;
-&lt;x-saluda qui="uses"&gt;&lt;/x-saluda&gt;</code></pre>
+&lt;x-greet who="uses"&gt;&lt;/x-greet&gt;</code></pre>
         <div class="demo">
-          <define-component name="x-saluda">
-            <template qui:string="món">
-              <p>Hola, <b class="qui"></b>! <button>Comptador: <span class="n">0</span></button></p>
+          <define-component name="x-greet">
+            <template who:string="world">
+              <p>Hello, <b class="who"></b>! <button>Count: <span class="n">0</span></button></p>
               <script>
                 const q = s => this.el.querySelector(s)
-                q('.qui').textContent = this.qui
+                q('.who').textContent = this.who
                 let n = 0
                 q('button').onclick = () => (q('.n').textContent = ++n)
               </script>
             </template>
           </define-component>
-          <x-saluda qui="uses"></x-saluda>
-          <p style="margin-top: var(--space-3)">I des d'un fitxer extern (el tag surt del nom): <code>&lt;define-component src="x-hello.html"&gt;</code></p>
+          <x-greet who="uses"></x-greet>
+          <p style="margin-top: var(--space-3)">And from an external file (the tag comes from the filename): <code>&lt;define-component src="x-hello.html"&gt;</code></p>
           <define-component src="x-hello.html"></define-component>
-          <x-hello msg="extern"></x-hello>
+          <x-hello msg="external"></x-hello>
         </div>
       </section>
 
@@ -291,15 +297,15 @@
       <!-- ============================================================ -->
       <section id="sugar">
         <h2>Sugar</h2>
-        <p><code>sugar.js</code> afegeix ajudes petites sobre el DOM que ja tens, sense wrappers: <code>$</code>, <code>$$</code>, <code>el.on()</code>, <code>el.$()</code>, <code>wait</code>, <code>debounce</code>, <code>transition</code>, <code>el.take()</code> i <code>el.state()</code>. Tot viu també a <code>uses</code>.</p>
+        <p><code>sugar.js</code> adds small helpers over the DOM you already have, no wrappers: <code>$</code>, <code>$$</code>, <code>el.on()</code>, <code>el.$()</code>, <code>wait</code>, <code>debounce</code>, <code>transition</code>, <code>el.take()</code> and <code>el.state()</code>. Everything also lives on <code>uses</code>.</p>
         <div class="demo">
           <div cluster>
-            <button use="on" on:click="await transition(() => this.nextElementSibling.textContent = Math.random().toFixed(3)); log('transition acabada')">transition()</button>
+            <button use="on" on:click="await transition(() => this.nextElementSibling.textContent = Math.random().toFixed(3)); log('transition done')">transition()</button>
             <span>Text</span>
             <button use="on" on:click="this.state({ on: !this.state('on') })">state()</button>
-            <button onclick="log('$:', $('#tabs-demo') ? 'trobat' : 'no')">$()</button>
+            <button onclick="log('$:', $('#tabs-demo') ? 'found' : 'not found')">$()</button>
           </div>
-          <small><code>el.state('on')</code> llegeix; <code>el.state({ on: true })</code> escriu l'atribut.</small>
+          <small><code>el.state('on')</code> reads; <code>el.state({ on: true })</code> writes the attribute.</small>
         </div>
       </section>
 
@@ -307,30 +313,30 @@
 
       <!-- ============================================================ -->
       <section id="api">
-        <h2>API de JavaScript</h2>
-        <p>Tot penja de <code>uses</code> (<code>window.uses</code>):</p>
+        <h2>JavaScript API</h2>
+        <p>Everything hangs off <code>uses</code> (<code>window.uses</code>):</p>
         <table>
-          <thead><tr><th>API</th><th>Què fa</th></tr></thead>
+          <thead><tr><th>API</th><th>What it does</th></tr></thead>
           <tbody>
-            <tr><td><code>uses.wire(root)</code></td><td>Connecta els <code>[use]</code> de <code>root</code> (i el propi root); retorna un promise.</td></tr>
-            <tr><td><code>uses.unwire(root)</code></td><td>Avorta els behaviors i crida el seu cleanup.</td></tr>
-            <tr><td><code>uses.ready</code></td><td>Promise del wiring inicial.</td></tr>
-            <tr><td><code>uses.define(name, fn)</code></td><td>Registra un behavior sense fitxer.</td></tr>
+            <tr><td><code>uses.wire(root)</code></td><td>Connects the <code>[use]</code> elements of <code>root</code> (and root itself); returns a promise.</td></tr>
+            <tr><td><code>uses.unwire(root)</code></td><td>Aborts the behaviors and runs their cleanup.</td></tr>
+            <tr><td><code>uses.ready</code></td><td>Promise of the initial wiring.</td></tr>
+            <tr><td><code>uses.define(name, fn)</code></td><td>Registers a behavior without a file.</td></tr>
             <tr><td><code>uses.behaviors</code></td><td><code>Map(name → behavior)</code>.</td></tr>
-            <tr><td><code>uses.of(el)</code></td><td>Handles actius: <code>{ name, el, signal, api, destroy() }</code>.</td></tr>
-            <tr><td><code>uses.sfc</code></td><td><code>{ define, register }</code> si s'ha carregat <code>sfc.js</code>.</td></tr>
+            <tr><td><code>uses.of(el)</code></td><td>Active handles: <code>{ name, el, signal, api, destroy() }</code>.</td></tr>
+            <tr><td><code>uses.sfc</code></td><td><code>{ define, register }</code> when <code>sfc.js</code> is loaded.</td></tr>
           </tbody>
         </table>
         <div class="demo">
           <div id="dyn"></div>
           <div cluster style="margin-top: var(--space-3)">
-            <button onclick="addDynamic()">Insereix + wire</button>
+            <button onclick="addDynamic()">Insert + wire</button>
             <button onclick="uses.unwire(); log('unwire')">unwire</button>
             <button onclick="uses.wire(); log('wire')">wire</button>
             <button onclick="log('handles: ' + uses.of(document.getElementById('cmd-list')).map(h => h.name).join(', '))">of(#cmd-list)</button>
             <button onclick="uses.of(document.getElementById('cmd-list')).forEach(h => h.destroy()); log('destroy')">destroy</button>
           </div>
-          <small>El contingut inserit després de la càrrega necessita <code>uses.wire(contenidor)</code>: no hi ha observadors.</small>
+          <small>Content inserted after load needs <code>uses.wire(container)</code>: there are no observers.</small>
         </div>
       </section>
 
@@ -338,22 +344,22 @@
 
       <!-- ============================================================ -->
       <section id="links">
-        <h2>Referències</h2>
+        <h2>References</h2>
         <div grid>
           <article>
             <h3>Cheatsheet</h3>
-            <p>Dues pàgines imprimibles amb tota l'API, els behaviors i els events.</p>
-            <a href="cheatsheet.html"><button secondary>Obre-la →</button></a>
+            <p>Two printable pages with the whole API, the behaviors and the events.</p>
+            <a href="cheatsheet.html"><button secondary>Open it →</button></a>
           </article>
           <article>
             <h3>Tests</h3>
-            <p>La bateria al navegador: loader, sugar, behaviors, dades i SFC.</p>
-            <a href="tests.html"><button secondary>Executa'ls →</button></a>
+            <p>The browser suite: loader, sugar, behaviors, data and SFC.</p>
+            <a href="tests.html"><button secondary>Run them →</button></a>
           </article>
           <article>
-            <h3>Fitxers</h3>
+            <h3>Files</h3>
             <p><code>use.js</code> · <code>use/sugar.js</code> · <code>use/sfc.js</code> · <code>use/*.js</code></p>
-            <p><small>Sense build ni dependències.</small></p>
+            <p><small>No build, no dependencies.</small></p>
           </article>
         </div>
       </section>
@@ -362,7 +368,7 @@
   </div>
 
   <footer>
-    <p><small>uses · behaviors HTML-first · fet amb HTML, CSS i JS vanilla.</small></p>
+    <p><small>uses · HTML-first behaviors · built with HTML, CSS and vanilla JS.</small></p>
   </footer>
 
 </div>
@@ -382,9 +388,9 @@
   // ---- dynamic content demo ----
   function addDynamic() {
     const z = document.getElementById('dyn')
-    z.insertAdjacentHTML('beforeend', '<ul use="sortable"><li>Dinàmic 1</li><li>Dinàmic 2</li><li>Dinàmic 3</li></ul>')
+    z.insertAdjacentHTML('beforeend', '<ul use="sortable"><li>Dynamic 1</li><li>Dynamic 2</li><li>Dynamic 3</li></ul>')
     uses.wire(z)
-    log('wire: llista dinàmica')
+    log('wire: dynamic list')
   }
 
   // ---- theme switch ----

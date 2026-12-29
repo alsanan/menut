@@ -1,7 +1,7 @@
 /**
  * copy — copy text to the clipboard on click.
- *   <button use="copy" for="#codi">Copia</button>     copies value/text of #codi
- *   <button use="copy" text="hola">Copia</button>     copies a fixed text
+ *   <button use="copy" for="#code">Copy</button>     copies value/text of #code
+ *   <button use="copy" text="hello">Copy</button>    copies a fixed text
  * Sets [copied] for 1.5 s (style it: [copied]::after { content: " ✓" }) and
  * fires a bubbling `copied` event. Needs https or localhost (Clipboard API).
  */

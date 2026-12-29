@@ -2,8 +2,8 @@
  * on — listeners written as attributes, right on the element (locality of behavior).
  *
  *   <ul use="sortable on" on:sorted="save(e.detail)">
- *   <button use="on" on:click.once="alert('hola')">
- *   <div use="on" on:--saluda="log(e.source.textContent)">            invoker command
+ *   <button use="on" on:click.once="alert('hello')">
+ *   <div use="on" on:--greet="log(e.source.textContent)">            invoker command
  *   <input use="on" on:input.debounce.400="buscar(this.value)">
  *
  * `e` is the event and `this` the element; `await` works at the top level of the code.

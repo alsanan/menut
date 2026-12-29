@@ -1,12 +1,12 @@
 /**
  * persist — remember state across visits (localStorage; store="session" for sessionStorage).
  *
- *   <input id="cerca" use="persist">               value (text, number, range, select, textarea…)
- *   <input type="checkbox" id="fosc" use="persist"> checked
- *   <input type="radio" name="mida" value="m" use="persist">   the checked one of the group
- *   <form id="perfil" use="persist">…</form>       every named field (never password or file)
- *   <details id="ajuda" use="persist">             open/closed
- *   <ul id="llista" use="sortable persist">        order of the children (they need an id)
+ *   <input id="search" use="persist">               value (text, number, range, select, textarea…)
+ *   <input type="checkbox" id="dark" use="persist"> checked
+ *   <input type="radio" name="size" value="m" use="persist">   the checked one of the group
+ *   <form id="profile" use="persist">…</form>       every named field (never password or file)
+ *   <details id="help" use="persist">             open/closed
+ *   <ul id="list" use="sortable persist">        order of the children (they need an id)
  *   <div id="nota" contenteditable use="persist">  text
  *
  * Key: id (or name), scoped to the page path. key="tema" makes it shared by all pages.

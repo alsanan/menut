@@ -14,8 +14,8 @@
  *       .prevent .stop .once .self .capture .passive
  *       .outside        fires for events outside el (listens on document)
  *       .debounce=300   or  .debounce.300   (ms; default 200)  — note: .prevent/.stop then run late
- *   el.on('--saluda', fn)                            custom invoker command, e.command === '--saluda'
- *                                                    (<button commandfor="id" command="--saluda">)
+ *   el.on('--greet', fn)                            custom invoker command, e.command === '--greet'
+ *                                                    (<button commandfor="id" command="--greet">)
  *   3rd arg is the usual options object, e.g. { signal }.
  *
  *   el.state('on')                                   reads a state attribute

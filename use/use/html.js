@@ -3,7 +3,7 @@
  *
  *   <div use="html" from="#fragment"></div>
  *   <div use="sse html" src="/events"></div>
- *   <button commandfor="zone" command="--html" html="<b>hola</b>">…</button>
+ *   <button commandfor="zone" command="--html" html="<b>hello</b>">…</button>
  *
  * Attributes: from (selector read on wire) · url (fetched on wire) · event
  *   (default sse) · mode (inner|replace|append|prepend|before|after, default inner).
