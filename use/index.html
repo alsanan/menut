@@ -68,7 +68,7 @@
     #theme { right: var(--space-2); bottom: var(--space-2); }
   }
   
-  [dots] { display:flex; gap:2px; vertical-align:middle; align-items:center; place-content:center; }
+  [dots] { display:flex; gap:2px; align-items:baseline; place-content:center; }
   [dots] span { width:12px; height:12px; border-radius:50%; }
 </style>
 </head>
@@ -96,10 +96,10 @@
 
   <section hero>
     <h1 display dots>
+      uses<span style="width:4px"></span>
       <span style="background-color:#FF3B30;"></span>
-      <span style="background-color:light-dark(#fB0,#FC0);"></span>
+      <span style="background-color:light-dark(#FB0,#FC0);"></span>
       <span style="background-color:#34C759;"></span>
-      uses
     </h1>
     <p style="font-size: var(--fs-lg); max-width: 62ch; margin-inline: auto">
       A layer of <strong>behaviors</strong> over HTML: attributes are the input,
