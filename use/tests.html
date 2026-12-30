@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" use="sugar" sfc.path="components">
+<html lang="en" use="sugar">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -23,14 +23,14 @@
 </head>
 <body>
 <h1>uses · tests</h1>
-<p><a href="index.html">demo</a> · <a href="cheatsheet.html">cheatsheet</a></p>
+<p><a href="index.html">demo</a> · <a href="components.html">components</a> · <a href="cheatsheet.html">cheatsheet</a></p>
 <p id="summary">Running…</p>
 <p>Serve the folder over HTTP (modules do not load from <code>file://</code>). No external dependencies.</p>
 <div id="out"></div>
 <div id="sandbox"></div>
 
 <script type="module" src="use.js"></script>
-<script type="module" src="use/sfc.js"></script>
+<script src="use/sfc.js" path="components"></script>
 <script type="module">
 const out = document.getElementById('out')
 const sandbox = document.getElementById('sandbox')
@@ -399,6 +399,23 @@ await test('sfc: define + props + script (plain DOM)', async () => {
   await tick()
   eq(el2.textContent.trim(), 'Hello, uses!', 'attribute → prop;')
   el.remove(); el2.remove()
+})
+
+await test('sfc: shadow, prop, onpropchange i signal', async () => {
+  const tpl = document.createElement('template')
+  tpl.setAttribute('shadowrootmode', 'open')
+  tpl.setAttribute('n:number', '1')
+  tpl.innerHTML = '<p><b></b></p><script>const b = this.el.shadowRoot.querySelector("b"); const paint = () => b.textContent = this.n; paint(); this.onpropchange = name => { if (name === "n") paint() }; this.signal.addEventListener("abort", () => this.el.dataset.aborted = "yes")<\/script>'
+  sfc.define('x-test-shadow', tpl)
+  const el = document.createElement('x-test-shadow')
+  el.setAttribute('n', '2')
+  sandbox.append(el)
+  await tick()
+  eq(el.shadowRoot.querySelector('b').textContent, '2', 'prop inicial;')
+  el.setAttribute('n', '5')
+  eq(el.shadowRoot.querySelector('b').textContent, '5', 'onpropchange;')
+  el.remove()
+  eq(el.dataset.aborted, 'yes', 'signal abortat en desconnectar;')
 })
 
 await test('sfc: external component (define-component src)', async () => {

@@ -1,0 +1,7 @@
+<template nombre:string="mundo" label:string="">
+  <p>Hola, <strong></strong>! <small></small></p>
+  <script>
+    this.el.querySelector('strong').textContent = this.nombre
+    this.el.querySelector('small').textContent = this.label
+  </script>
+</template>

@@ -73,6 +73,7 @@ footer{display:flex;justify-content:space-between;gap:12px;border-top:1px solid 
 <tr><td>Native</td><td>—</td><td><code>oninput</code>, invokers</td></tr>
 </table>
 <pre><code>index.html
+components.html
 use.js
 tests.html
 components/
@@ -86,7 +87,7 @@ use/
 <h2>1 · uses · loader (use.js)</h2>
 <pre><code>&lt;script type="module" src="use.js"&gt;&lt;/script&gt;
 &lt;html use="sugar"&gt;          &lt;!-- optional sugar --&gt;
-&lt;script type="module" src="use/sfc.js"&gt;&lt;/script&gt;   &lt;!-- independent --&gt;
+&lt;script src="use/sfc.js" path="components"&gt;&lt;/script&gt;   &lt;!-- independent --&gt;
 
 &lt;ul use="sortable"&gt;
 &lt;input use="filter mask persist"&gt;
@@ -329,9 +330,9 @@ export default (el, { signal }) =&gt; {
 &lt;x-counter count="10"&gt;&lt;/x-counter&gt;</code></pre>
 <ul>
 <li>Loaded with its own script tag (it does not need <code>use.js</code>): <code>&lt;define-component&gt;</code> blocks register on load; <code>src</code> takes the tag from the filename.</li>
-<li><code>sfc.path</code> on <code>&lt;html&gt;</code> sets the directory for external files: <code>&lt;html sfc.path="components"&gt;</code>.</li>
+<li><code>path</code> on the sfc script tag sets the directory for external files: <code>&lt;script src="use/sfc.js" path="components"&gt;</code> (<code>sfc.path</code> on <code>&lt;html&gt;</code> is a fallback).</li>
 <li>Props: <code>name:string|number|boolean|date|array|object="default"</code>; the element attribute wins over the default.</li>
-<li>The <code>&lt;script&gt;</code> runs once per instance with <code>this</code> = props + <code>el</code>: plain DOM, no reactivity, no directives, no lifecycle.</li>
+<li>The <code>&lt;script&gt;</code> runs once per instance with <code>this</code> = props + <code>el</code>: plain DOM, no reactivity or directives. Optional hooks: <code>onpropchange</code>, <code>onconnected</code>, <code>ondisconnected</code>; <code>this.signal</code> aborts on disconnect.</li>
 <li>API: <code>sfc.define(tag, template)</code> · <code>sfc.register(root)</code>.</li>
 <li><code>&lt;style&gt;</code> is injected once, unscoped; light DOM only.</li>
 </ul>
