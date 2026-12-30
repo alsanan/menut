@@ -68,7 +68,7 @@
     #theme { right: var(--space-2); bottom: var(--space-2); }
   }
   
-  [dots] { display:flex; gap:.3ch; vertical-align:middle; align-items:center; }
+  [dots] { display:flex; gap:2px; vertical-align:middle; align-items:center; place-content:center; }
   [dots] span { width:12px; height:12px; border-radius:50%; }
 </style>
 </head>
@@ -95,7 +95,12 @@
   </header>
 
   <section hero>
-    <h1 display>uses</h1>
+    <h1 display dots>
+      <span style="background-color:#FF3B30;"></span>
+      <span style="background-color:light-dark(#fB0,#FC0);"></span>
+      <span style="background-color:#34C759;"></span>
+      uses
+    </h1>
     <p style="font-size: var(--fs-lg); max-width: 62ch; margin-inline: auto">
       A layer of <strong>behaviors</strong> over HTML: attributes are the input,
       events are the output and the DOM attributes are the state. No build,
@@ -118,12 +123,6 @@
 
   <div class="docs">
     <aside>
-      <span dots>
-      <span style="background-color:#FF3B30;"></span>
-      <span style="background-color:#FFCC00;"></span>
-      <span style="background-color:#34C759;"></span>
-      uses
-      </span>
       <details open>
         <summary><strong>Sections</strong></summary>
         <nav>
