@@ -29,6 +29,9 @@
   #log { max-height: 8rem; overflow: auto; white-space: pre-wrap; font-size: var(--fs-xs); font-family: ui-monospace, monospace; background: var(--bg); border: var(--border); border-radius: var(--radius); padding: var(--space-2); margin: var(--space-2) 0 0; }
   .cat-nav a { white-space: nowrap; }
   [tabs] > section > :first-child { margin-top: 0; }
+  .box { border: var(--border); border-radius: var(--radius); padding: var(--space-3); margin-block-end: var(--space-3); }
+  .rows { display: flex; flex-direction: column; gap: var(--space-3); flex: 1 }
+  .rows > div { min-height: 6rem; }
   @media (max-width: 640px) {
     .sticky-nav { position: static; }
     #log { max-height: 5rem; }
@@ -80,6 +83,10 @@
       <a href="#support">Support files</a>
     </div>
     <pre id="log">(empty)</pre>
+    <details style="margin-top: var(--space-2)">
+      <summary>Environment</summary>
+      <pre id="env" style="font-size: var(--fs-xs); overflow: auto; margin: 0"></pre>
+    </details>
   </div>
 
   <!-- All the components register from their files. Support files without a
@@ -175,7 +182,7 @@
       <h3>x-stepper <span class="tag">&lt;x-stepper&gt;</span></h3>
       <p class="note">Numeric stepper with –/+ buttons. Form-associated: the value is submitted.</p>
       <pre><code>&lt;x-stepper min="0" max="10" value="3"&gt;&lt;/x-stepper&gt;</code></pre>
-      <div class="demo"><x-stepper min="0" max="10" value="3"></x-stepper></div>
+      <div class="demo"><x-stepper min="0" max="10" value="3"></x-stepper> <x-stepper min="0" max="100" step="10" value="50"></x-stepper></div>
     </div>
 
     <div class="comp">
@@ -398,7 +405,7 @@
       <h3>x-viewport <span class="tag">&lt;x-viewport&gt;</span></h3>
       <p class="note">Sets <code>--vv-width</code> and a <code>size</code> attribute on itself. Resize the window.</p>
       <pre><code>&lt;x-viewport&gt;&lt;/x-viewport&gt;</code></pre>
-      <div class="demo"><x-viewport></x-viewport></div>
+      <div class="demo"><x-viewport><p>Resize the window to see the <code>size</code> attribute change.</p></x-viewport></div>
     </div>
 
     <div class="comp">
@@ -434,7 +441,12 @@
     <div class="comp">
       <h3>liquid-fill <span class="tag">&lt;liquid-fill&gt;</span></h3>
       <pre><code>&lt;liquid-fill value="64"&gt;Storage · 12.8 GB of 20 GB&lt;/liquid-fill&gt;</code></pre>
-      <div class="demo"><liquid-fill value="64">Storage · 12.8 GB of 20 GB</liquid-fill></div>
+      <div class="demo">
+        <liquid-fill value="18">3.6 GB of 20 GB</liquid-fill>
+        <liquid-fill value="64">12.8 GB of 20 GB</liquid-fill>
+        <liquid-fill value="78" color="warn">Getting full · 4.3 GB free</liquid-fill>
+        <liquid-fill value="96" color="err">Almost out · 0.8 GB free</liquid-fill>
+      </div>
     </div>
   </section>
 
@@ -495,9 +507,9 @@ uses.wire(document.body)</x-code-block></div>
       <h3>x-code-highlight <span class="tag">&lt;x-code-highlight&gt;</span></h3>
       <p class="note">MicroLighter from CDN: CSS Custom Highlights, no injected spans.</p>
       <pre><code>&lt;x-code-highlight lang="javascript"&gt;const x = 1&lt;/x-code-highlight&gt;</code></pre>
-      <div class="demo"><x-code-highlight lang="javascript">const x = 1
-const y = x + 2
-console.log(y)</x-code-highlight></div>
+      <div class="demo"><x-code-highlight lang="javascript">const uses = window.uses
+const [handle] = uses.of(document.body)
+handle.api?.render?.({ name: 'Ana' })</x-code-highlight></div>
     </div>
   </section>
 
@@ -579,7 +591,7 @@ console.log(y)</x-code-highlight></div>
       <h3>live-reload <span class="tag">&lt;live-reload&gt;</span></h3>
       <p class="note">Invisible: watches this page's CSS/HTML and reloads on change.</p>
       <pre><code>&lt;live-reload watch-css&gt;&lt;/live-reload&gt;</code></pre>
-      <div class="demo"><live-reload watch-css></live-reload></div>
+      <div class="demo"><live-reload watch-css></live-reload><p style="margin:0">Invisible: watches this page's CSS/HTML changes and reloads automatically.</p></div>
     </div>
 
     <div class="comp">
@@ -613,10 +625,18 @@ console.log(y)</x-code-highlight></div>
       <p class="note">Shows its content when the condition matches. Visible here: <code>has-support</code> and <code>has-media</code>.</p>
       <pre><code>&lt;show-when has-support="display: grid"&gt;…&lt;/show-when&gt;</code></pre>
       <div class="demo">
-        <show-when has-support="display: grid"><p>✔ <code>display: grid</code> is supported.</p></show-when>
-        <show-when has-media="(min-width: 768px)"><p>✔ Window is at least 768px wide.</p></show-when>
-        <show-when has-param="debug"><p>This only shows with <code>?debug</code>.</p></show-when>
-        <show-when has-hash="demo"><p>This only shows with <code>#demo</code>.</p></show-when>
+        <show-when has-lang="es"><p><kbd>has-lang="es"</kbd> browser language includes <code>es</code></p></show-when>
+        <show-when has-lang="ca"><p><kbd>has-lang="ca"</kbd> browser language includes <code>ca</code></p></show-when>
+        <show-when has-network="online"><p><kbd>has-network="online"</kbd> online</p></show-when>
+        <show-when has-network="offline"><p><kbd>has-network="offline"</kbd> offline</p></show-when>
+        <show-when has-media="(prefers-color-scheme: dark)"><p><kbd>has-media</kbd> dark mode</p></show-when>
+        <show-when has-media="(min-width: 768px)"><p><kbd>has-media</kbd> wide screen (≥768px)</p></show-when>
+        <show-when has-support="display: grid"><p><kbd>has-support</kbd> <code>display: grid</code> is supported</p></show-when>
+        <show-when has-param="debug"><p><kbd>has-param="debug"</kbd> only with <code>?debug</code></p></show-when>
+        <show-when has-hash="demo"><p><kbd>has-hash="demo"</kbd> only with <code>#demo</code></p></show-when>
+        <show-when has-lang="es" has-network="online" match-any><p><kbd>match-any</kbd> Spanish <em>or</em> online</p></show-when>
+        <show-when has-lang="es" has-network="online"><p><kbd>AND</kbd> Spanish <em>and</em> online</p></show-when>
+        <label style="margin-top:.5rem"><input type="checkbox" switch onchange="location.hash = this.checked ? '#demo' : '#nodemo'"> Toggle hash to #demo</label>
       </div>
     </div>
 
@@ -653,10 +673,17 @@ console.log(y)</x-code-highlight></div>
     <div class="comp">
       <h3>sticky-sidebar <span class="tag">&lt;sticky-sidebar&gt;</span></h3>
       <pre><code>&lt;sticky-sidebar style="width:280px"&gt;…&lt;/sticky-sidebar&gt;</code></pre>
-      <div class="demo" style="display: flex; gap: 1rem; align-items: flex-start; height: 16rem; overflow: auto">
-        <sticky-sidebar style="width: 12rem"><p><strong>Sticky sidebar</strong></p></sticky-sidebar>
-        <div>
-          <p>Row A</p><p>Row B</p><p>Row C</p><p>Row D</p><p>Row E</p><p>Row F</p><p>Row G</p><p>Row H</p><p>Row I</p><p>Row J</p>
+      <div class="demo">
+        <div class="box">Block 1 above the sidebar.</div>
+        <div class="box">Block 2 above the sidebar.</div>
+        <div style="display: flex; gap: var(--space-4); align-items: flex-start; flex-wrap: wrap">
+          <sticky-sidebar style="width: 220px"><div class="box" style="margin:0">Fixed (sticky) sidebar.</div></sticky-sidebar>
+          <div class="rows">
+            <div class="box" style="margin:0">Row A</div>
+            <div class="box" style="margin:0">Row B</div>
+            <div class="box" style="margin:0">Row C</div>
+            <div class="box" style="margin:0">Row D</div>
+          </div>
         </div>
       </div>
     </div>
@@ -740,13 +767,22 @@ console.log(y)</x-code-highlight></div>
       <h3>cookie-consent <span class="tag">&lt;cookie-consent&gt;</span></h3>
       <p class="note">Bottom bar; gates scripts with <code>data-consent</code>. Appears if there is no stored consent.</p>
       <pre><code>&lt;cookie-consent categories="essential,analytics,marketing"&gt;Your message&lt;/cookie-consent&gt;</code></pre>
-      <div class="demo"><cookie-consent categories="essential,analytics,marketing">We use cookies to improve your experience.</cookie-consent></div>
+      <div class="demo">
+        <cookie-consent categories="essential,analytics,marketing">We use cookies to improve your experience.</cookie-consent>
+        <p><a href="#" onclick="event.preventDefault(); document.querySelector('cookie-consent').show()">Cookie preferences</a></p>
+      </div>
     </div>
 
     <div class="comp">
       <h3>date-time <span class="tag">&lt;date-time&gt;</span></h3>
       <pre><code>&lt;date-time format="H:i:s"&gt;&lt;/date-time&gt; · &lt;date-time format="d/m/Y H:i" date="2026-08-11T10:30:00" relative&gt;&lt;/date-time&gt;</code></pre>
-      <div class="demo"><date-time format="H:i:s"></date-time> · <date-time format="d/m/Y H:i" date="2026-08-11T10:30:00" relative></date-time></div>
+      <div class="demo">
+        <p style="margin:0"><date-time format="H:i:s"></date-time> <small>(seconds)</small></p>
+        <p style="margin:0"><date-time format="d/m/Y H:i"></date-time> <small>(minutes)</small></p>
+        <p style="margin:0"><date-time format="l, d \of F Y"></date-time> <small>(date)</small></p>
+        <p style="margin:0"><date-time format="i:s" date="2026-08-11T10:30:00" relative lang="es"></date-time> <small>(relative es)</small></p>
+        <p style="margin:0"><date-time format="i:s" date="2026-08-11T10:30:00" relative></date-time> <small>(relative en)</small></p>
+      </div>
     </div>
 
     <div class="comp">
@@ -826,7 +862,12 @@ console.log(y)</x-code-highlight></div>
 A **behavior layer** for HTML.
 
 - attributes in
-- events out</x-markdown></div>
+- events out
+- DOM attributes as state
+
+```js
+uses.wire(document.body)
+```</x-markdown></div>
     </div>
   </section>
 
@@ -836,8 +877,8 @@ A **behavior layer** for HTML.
 
     <div class="comp">
       <h3>x-greet <span class="tag">&lt;x-greet&gt;</span></h3>
-      <pre><code>&lt;x-greet nombre="uses" label="hola"&gt;&lt;/x-greet&gt;</code></pre>
-      <div class="demo"><x-greet nombre="uses" label="hola"></x-greet></div>
+      <pre><code>&lt;x-greet name="uses" label="hello"&gt;&lt;/x-greet&gt;</code></pre>
+      <div class="demo"><x-greet name="uses" label="hello"></x-greet></div>
     </div>
 
     <div class="comp">
@@ -878,10 +919,37 @@ A **behavior layer** for HTML.
   function log(...args) {
     if (!logged++) logEl.textContent = ''
     const line = args.map(a => a instanceof Event
-      ? `${a.type} ${JSON.stringify(a.detail ?? {})}`
+      ? `${a.type} ${JSON.stringify(a.detail != null ? a.detail : {})}`
       : typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ')
     logEl.textContent = line + '\n' + logEl.textContent
   }
+
+  // Surface sfc warnings in the log (the console is not always visible).
+  const warn = console.warn.bind(console)
+  console.warn = (...a) => {
+    if (String(a[0]).indexOf('[sfc]') === 0) log(...a)
+    warn(...a)
+  }
+
+  // ---- what this browser supports (useful when a component does not show) ----
+  const can = (name, fn) => { try { fn(); return name + ': yes' } catch (e) { return name + ': NO' } }
+  const envEl = document.getElementById('env')
+  if (envEl) envEl.textContent = [
+    navigator.userAgent,
+    'customElements: ' + (window.customElements ? 'yes' : 'NO'),
+    'attachShadow: ' + (Element.prototype.attachShadow ? 'yes' : 'NO'),
+    'attachInternals: ' + (HTMLElement.prototype.attachInternals ? 'yes' : 'NO'),
+    'AbortController: ' + (window.AbortController ? 'yes' : 'NO'),
+    'AbortSignal.any: ' + (window.AbortSignal && AbortSignal.any ? 'yes' : 'NO'),
+    can('optional chaining', () => new Function('a?.b')),
+    can('nullish coalescing', () => new Function('a ?? b')),
+    can('logical assignment', () => new Function('a ??= b')),
+    can('class fields', () => new Function('class A { x = 1 }')),
+    can('static class fields', () => new Function('class A { static x = 1 }')),
+    can('flatMap', () => { if (![].flatMap) throw new Error() }),
+    can('replaceChildren', () => { if (!Element.prototype.replaceChildren) throw new Error() }),
+    can('toggleAttribute', () => { if (!Element.prototype.toggleAttribute) throw new Error() }),
+  ].join('\n')
 
   // ---- server-action demos: inject instances and collect their JSON replies ----
   const saResult = () => document.getElementById('sa-result')

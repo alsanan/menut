@@ -590,7 +590,7 @@ JS      ──handle.api──────▶ render / html</code></pre>
   function log(...args) {
     if (!logged++) logEl.textContent = ''
     const line = args.map(a => a instanceof Event
-      ? `${a.type} ${JSON.stringify(a.detail ?? {})}`
+      ? `${a.type} ${JSON.stringify(a.detail != null ? a.detail : {})}`
       : typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ')
     logEl.textContent = line + '\n' + logEl.textContent
   }

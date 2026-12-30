@@ -25,134 +25,185 @@
  * It may assign onpropchange, onconnected and ondisconnected. There is no
  * reactivity: props are read on demand and onpropchange tells you when one
  * changed. API: sfc.define(tag, template) · sfc.register(root)
+ *
+ * Written without optional chaining, nullish coalescing or class fields so
+ * older WebView engines (e.g. Via on old Android) can parse it too.
  */
 ;(() => {
-const components = new Map(), injected = new Set()
-const json = v => { try { return JSON.parse(v) } catch { return null } }
-const auto = v => v == null ? v : v !== '' && !isNaN(v) ? Number(v) : v === 'true' ? true : v === 'false' ? false : v
-const coercers = {
-  string: String, number: Number, auto,
-  boolean: v => v != null && v !== 'false',
-  date: v => new Date(v),
-  array: v => json(v) ?? [],
-  object: v => json(v) ?? {},
-}
-const propsOf = tpl => [...tpl.attributes].flatMap(a => {
-  const i = a.name.indexOf(':')
-  if (i < 1) return []
-  const coerce = coercers[a.name.slice(i + 1)] ?? auto
-  return [{ name: a.name.slice(0, i), coerce, default: coerce(a.value) }]
-})
+var components = new Map(), injected = new Set();
+var json = function (v) { try { return JSON.parse(v) } catch (e) { return null } };
+var auto = function (v) {
+  if (v == null) return v;
+  if (v !== '' && !isNaN(v)) return Number(v);
+  if (v === 'true') return true;
+  if (v === 'false') return false;
+  return v;
+};
+var coercers = {
+  string: String,
+  number: Number,
+  auto: auto,
+  boolean: function (v) { return v != null && v !== 'false' },
+  date: function (v) { return new Date(v) },
+  array: function (v) { var x = json(v); return x == null ? [] : x },
+  object: function (v) { var x = json(v); return x == null ? {} : x }
+};
+var toArray = function (list) { return Array.prototype.slice.call(list) };
+
+// AbortController is native in any current engine; the small fallback keeps
+// `signal.addEventListener('abort')` working on older WebViews.
+var makeAbort = function () {
+  if (typeof AbortController !== 'undefined') return new AbortController();
+  var fns = [];
+  var signal = {
+    aborted: false,
+    addEventListener: function (t, fn) { if (t === 'abort') fns.push(fn) },
+    removeEventListener: function (t, fn) { fns = fns.filter(function (f) { return f !== fn }) }
+  };
+  return { signal: signal, abort: function () {
+    if (signal.aborted) return;
+    signal.aborted = true;
+    fns.forEach(function (f) { try { f() } catch (e) {} });
+  } };
+};
+
+var propsOf = function (tpl) {
+  var defs = [];
+  toArray(tpl.attributes).forEach(function (a) {
+    var i = a.name.indexOf(':');
+    if (i < 1) return;
+    var coerce = coercers[a.name.slice(i + 1)] || auto;
+    defs.push({ name: a.name.slice(0, i), coerce: coerce, default: coerce(a.value) });
+  });
+  return defs;
+};
 
 // Light-DOM styles are global: `:host` becomes the tag name.
-const scopeCSS = (css, tag) => css.replace(/:host\b(?:\(([^)]*)\))?/g, (_, sel) => sel ? `${tag}${sel}` : tag)
+var scopeCSS = function (css, tag) {
+  return css.replace(/:host\b(?:\(([^)]*)\))?/g, function (_, sel) { return sel ? tag + sel : tag });
+};
 
 function define(tag, tpl) {
-  if (components.has(tag)) return
-  const shadow = tpl.getAttribute('shadowrootmode')
-  const delegatesFocus = tpl.hasAttribute('shadowrootdelegatesfocus')
-  tpl.removeAttribute('shadowrootmode')
-  tpl.removeAttribute('shadowrootdelegatesfocus')
+  if (components.has(tag)) return;
+  var shadow = tpl.getAttribute('shadowrootmode');
+  var delegatesFocus = tpl.hasAttribute('shadowrootdelegatesfocus');
+  tpl.removeAttribute('shadowrootmode');
+  tpl.removeAttribute('shadowrootdelegatesfocus');
 
-  const kids = [...tpl.content.children]
-  const script = kids.find(n => n.tagName === 'SCRIPT')
-  const style = kids.find(n => n.tagName === 'STYLE')
-  script?.remove()
+  var kids = toArray(tpl.content.children);
+  var script = null, style = null;
+  kids.forEach(function (n) {
+    if (n.tagName === 'SCRIPT' && !script) script = n;
+    else if (n.tagName === 'STYLE' && !style) style = n;
+  });
+  if (script) script.remove();
   if (style && !shadow) {
-    style.remove()
+    style.remove();
     if (!injected.has(tag)) {
-      injected.add(tag)
-      const s = document.createElement('style')
-      s.textContent = scopeCSS(style.textContent, tag)
-      document.head.append(s)
+      injected.add(tag);
+      var s = document.createElement('style');
+      s.textContent = scopeCSS(style.textContent, tag);
+      document.head.appendChild(s);
     }
   }
 
-  const def = { tpl, script: script?.textContent ?? null, props: propsOf(tpl), shadow, delegatesFocus }
-  components.set(tag, def)
+  var def = { tpl: tpl, script: script ? script.textContent : null, props: propsOf(tpl), shadow: shadow, delegatesFocus: delegatesFocus };
+  components.set(tag, def);
 
-  const C = class extends HTMLElement {
-    static formAssociated = true
-    static get observedAttributes() { return def.props.map(p => p.name) }
+  var C = class extends HTMLElement {
+    static get observedAttributes() { return def.props.map(function (p) { return p.name }) }
     constructor() {
-      super()
+      super();
       // Form participation: the script reaches it as this.el._internals.
-      try { this._internals = this.attachInternals() } catch { this._internals = null }
+      try { this._internals = this.attachInternals() } catch (e) { this._internals = null }
     }
     connectedCallback() {
-      if (this.__sfc) return this.__sfc.onconnected?.()
-      const ac = new AbortController()
-      this.__sfcAbort = ac
-      const state = (this.__sfc = { el: this })
-      Object.defineProperty(state, 'signal', { value: ac.signal, enumerable: false })
-      Object.defineProperty(state, '_internals', { value: this._internals, enumerable: false })
+      if (this.__sfc) {
+        if (this.__sfc.onconnected) this.__sfc.onconnected();
+        return;
+      }
+      var ac = makeAbort();
+      this.__sfcAbort = ac;
+      var state = (this.__sfc = { el: this });
+      Object.defineProperty(state, 'signal', { value: ac.signal, enumerable: false });
+      Object.defineProperty(state, '_internals', { value: this._internals, enumerable: false });
       // Props are getters: they always read the current attribute, with the
       // declared default when it is absent.
-      for (const p of def.props) Object.defineProperty(state, p.name, {
-        enumerable: true, configurable: true,
-        get: () => {
-          const v = this.getAttribute(p.name)
-          return v != null ? p.coerce(v) : p.default
-        },
-      })
+      var host = this;
+      def.props.forEach(function (p) {
+        Object.defineProperty(state, p.name, {
+          enumerable: true, configurable: true,
+          get: function () {
+            var v = host.getAttribute(p.name);
+            return v != null ? p.coerce(v) : p.default;
+          }
+        });
+      });
       // Original light DOM, before the template is inserted.
-      Object.defineProperty(state, '_content', { value: this.innerHTML, enumerable: false })
-      Object.defineProperty(state, '_text', { value: this.textContent, enumerable: false })
+      Object.defineProperty(state, '_content', { value: this.innerHTML, enumerable: false });
+      Object.defineProperty(state, '_text', { value: this.textContent, enumerable: false });
 
-      const root = def.shadow
-        ? this.shadowRoot ?? this.attachShadow({ mode: def.shadow, delegatesFocus: def.delegatesFocus })
-        : this
-      root.append(def.tpl.content.cloneNode(true))
+      var root = def.shadow
+        ? (this.shadowRoot || this.attachShadow({ mode: def.shadow, delegatesFocus: def.delegatesFocus }))
+        : this;
+      root.appendChild(def.tpl.content.cloneNode(true));
 
-      try { def.script && new Function(def.script).call(state) }
-      catch (e) { console.warn(`[sfc] <${tag}>:`, e) }
-      state.onconnected?.()
+      try { if (def.script) new Function(def.script).call(state) }
+      catch (e) { console.warn('[sfc] <' + tag + '>:', e) }
+      if (state.onconnected) state.onconnected();
     }
     disconnectedCallback() {
-      const state = this.__sfc
-      if (!state) return
-      state._cleanup?.()
-      this.__sfcAbort?.abort()
-      state.ondisconnected?.()
+      var state = this.__sfc;
+      if (!state) return;
+      if (state._cleanup) state._cleanup();
+      if (this.__sfcAbort) this.__sfcAbort.abort();
+      if (state.ondisconnected) state.ondisconnected();
     }
     attributeChangedCallback(name, oldV, newV) {
-      const state = this.__sfc
-      if (!state || oldV === newV) return
-      state.onpropchange?.(name, state[name], oldV)
+      var state = this.__sfc;
+      if (!state || oldV === newV) return;
+      if (state.onpropchange) state.onpropchange(name, state[name], oldV);
     }
-  }
+  };
+  C.formAssociated = true;
   if (!customElements.get(tag)) {
-    try { customElements.define(tag, C) } catch (e) { console.warn(`[sfc] <${tag}>:`, e.message) }
+    try { customElements.define(tag, C) } catch (e) { console.warn('[sfc] <' + tag + '>:', e.message) }
   }
 }
 
-const load = async src => {
-  const scriptTag = document.querySelector('script[src*="sfc.js"]')
-  const path = scriptTag?.getAttribute('path') ?? document.documentElement.getAttribute('sfc.path') ?? ''
-  const base = new URL(path ? path.replace(/\/+$/, '') + '/' : '', location.href)
-  const tag = src.split(/[\/\\]/).pop().split('?')[0].replace(/\.html$/i, '')
-  try {
-    const r = await fetch(new URL(src, base))
-    if (!r.ok) throw new Error('HTTP ' + r.status)
-    const tpl = new DOMParser().parseFromString(await r.text(), 'text/html').querySelector('template')
-    if (!tpl) throw new Error('no <template>')
-    define(tag, tpl)
-  } catch (e) { console.warn(`[sfc] ${tag}:`, e.message) }
+var load = function (src) {
+  var scriptTag = document.querySelector('script[src*="sfc.js"]');
+  var path = scriptTag ? scriptTag.getAttribute('path') : null;
+  if (path == null) path = document.documentElement.getAttribute('sfc.path');
+  if (path == null) path = '';
+  var base = new URL(path ? path.replace(/\/+$/, '') + '/' : '', location.href);
+  var tag = src.split(/[\/\\]/).pop().split('?')[0].replace(/\.html$/i, '');
+  return fetch(new URL(src, base))
+    .then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    })
+    .then(function (text) {
+      var tpl = new DOMParser().parseFromString(text, 'text/html').querySelector('template');
+      if (!tpl) throw new Error('no <template>');
+      define(tag, tpl);
+    })
+    .catch(function (e) { console.warn('[sfc] ' + tag + ':', e.message) });
+};
+
+function register(root) {
+  if (!root) root = document;
+  toArray(root.querySelectorAll('define-component')).forEach(function (b) {
+    var src = b.getAttribute('src'), name = b.getAttribute('name'), tpl = b.querySelector('template');
+    b.remove();
+    if (src) load(src);
+    else if (name && tpl) define(name, tpl);
+    else console.warn('[sfc] <define-component> needs name + <template>, or src');
+  });
+  return root;
 }
 
-function register(root = document) {
-  for (const b of [...root.querySelectorAll('define-component')]) {
-    const src = b.getAttribute('src'), name = b.getAttribute('name'), tpl = b.querySelector('template')
-    b.remove()
-    if (src) load(src)
-    else if (name && tpl) define(name, tpl)
-    else console.warn('[sfc] <define-component> needs name + <template>, or src')
-  }
-  return root
-}
-
-window.sfc = { define, register }
-document.readyState === 'loading'
-  ? document.addEventListener('DOMContentLoaded', () => register(), { once: true })
-  : register()
+window.sfc = { define: define, register: register };
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { register() }, { once: true });
+else register();
 })()
