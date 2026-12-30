@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" use="sfc sugar" sfc.path="components">
+<html lang="en" use="sugar" sfc.path="components">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -29,6 +29,10 @@
   .demo pre { margin-block: var(--space-2); }
   .demo small { display: block; margin-top: var(--space-2); color: var(--fg-muted); }
   .try { padding: var(--space-3); border: 1px dashed var(--hairline); border-radius: var(--radius); margin-block: var(--space-2); }
+
+  /* tabs: the panel padding is enough, no extra margins */
+  [tabs] > section > :first-child { margin-top: 0; }
+  [tabs] > section > :last-child { margin-bottom: 0; }
 
   /* sortable hooks */
   [use~=sortable] { list-style: none; padding: 0; display: grid; gap: var(--space-2); }
@@ -67,9 +71,6 @@
     code { overflow-wrap: anywhere; }
     #theme { right: var(--space-2); bottom: var(--space-2); }
   }
-  
-  [dots] { display:flex; gap:2px; align-items:baseline; place-content:center; }
-  [dots] span { width:12px; height:12px; border-radius:50%; }
 </style>
 </head>
 <body>
@@ -95,12 +96,7 @@
   </header>
 
   <section hero>
-    <h1 display dots>
-      uses<span style="width:4px"></span>
-      <span style="background-color:#FF3B30;"></span>
-      <span style="background-color:light-dark(#FB0,#FC0);"></span>
-      <span style="background-color:#34C759;"></span>
-    </h1>
+    <h1 display>uses</h1>
     <p style="font-size: var(--fs-lg); max-width: 62ch; margin-inline: auto">
       A layer of <strong>behaviors</strong> over HTML: attributes are the input,
       events are the output and the DOM attributes are the state. No build,
@@ -129,7 +125,6 @@
           <a href="#install">Installation</a>
           <a href="#behaviors">Behaviors</a>
           <a href="#invokers">Invokers</a>
-          <a href="#modifiers">Modifiers</a>
           <a href="#data">Data → HTML</a>
           <a href="#sfc">SFC components</a>
           <a href="#sugar">Sugar</a>
@@ -149,7 +144,7 @@
         <p>A single module script. Optional companions are requested with the <code>use</code> attribute of any element (by convention, <code>&lt;html&gt;</code>):</p>
         <pre><code>&lt;script type="module" src="use.js"&gt;&lt;/script&gt;
 
-&lt;html use="sfc sugar" sfc.path="components"&gt;</code></pre>
+&lt;html use="sugar"&gt;   &lt;!-- optional sugar --&gt;</code></pre>
         <p>Behaviors live in <code>use/</code> next to <code>use.js</code>. Each one is imported only once (cached by URL) and runs on the element that declares it:</p>
         <pre><code>&lt;ul use="sortable on" on:sorted="..."&gt;
 &lt;input use="filter mask persist"&gt;</code></pre>
@@ -164,7 +159,7 @@
         <p>A behavior is an ES module with a default function: <code>(el, { signal }) =&gt; {}</code>. Its <strong>arguments are attributes</strong> on the element, its <strong>output is events</strong>, and its <strong>state is attributes</strong> on the DOM. There is no other API to learn.</p>
         <pre><code>export default (el, { signal }) =&gt; {
   // el: the element that has use="my-behavior"
-  // signal: aborted when the behavior is unwired (see below)
+  // signal: aborted when the behavior is unwired
 }</code></pre>
 
         <h3 id="invokers">Invokers: a button that commands another element</h3>
@@ -191,120 +186,160 @@
           <small>The sortable Reverse/Shuffle buttons, and the render/html “via invoker” buttons, use the same mechanism.</small>
         </div>
 
-        <h3 id="sortable">sortable</h3>
-        <p>Reorders the direct children with mouse, touch or keyboard: <kbd>Space</kbd> grabs, arrows move, <kbd>Space</kbd> drops, <kbd>Esc</kbd> cancels. New children become focusable automatically. It emits <code>sorted</code> with <code>{ item, from, to }</code> (or <code>{ command }</code>).</p>
-        <div class="demo">
-          <ul use="sortable on" on:sorted="log('sorted', e.detail.from + ' → ' + e.detail.to)">
-            <li>One</li><li>Two</li><li>Three</li><li>Four</li>
-          </ul>
-          <div cluster style="margin-top: var(--space-3)">
-            <button commandfor="cmd-list" command="--reverse">Reverse</button>
-            <button commandfor="cmd-list" command="--shuffle">Shuffle</button>
+        <h3>Behavior reference</h3>
+        <p>The demos are grouped in tabs. Each tab explains its behavior and has a live example.</p>
+
+        <div tabs>
+          <div tabbar>
+            <input type="radio" name="beh" data-label="sortable" checked>
+            <input type="radio" name="beh" data-label="filter">
+            <input type="radio" name="beh" data-label="sort-table">
+            <input type="radio" name="beh" data-label="copy">
+            <input type="radio" name="beh" data-label="mask">
+            <input type="radio" name="beh" data-label="persist">
+            <input type="radio" name="beh" data-label="on:">
+            <input type="radio" name="beh" data-label="modifiers">
           </div>
-          <ul id="cmd-list" use="sortable">
-            <li>Alpha</li><li>Beta</li><li>Gamma</li><li>Delta</li>
-          </ul>
-          <small>Drag an item, or focus one and use the keyboard. The two buttons are invokers handled by sortable itself.</small>
-        </div>
 
-        <h3 id="filter">filter + sort-table</h3>
-        <p><code>filter</code> hides the children (or table rows) that do not match what you type. It ignores accents and case and requires every word. <code>sort-table</code> sorts by the clicked header, using <code>Intl.Collator</code> for text and the page locale for <code>data-type="num"</code>; <code>data-sort</code> on a cell overrides its text.</p>
-        <div class="demo">
-          <input use="filter" for="#table-demo" placeholder="Filter… (try «cafe» or «house 10»)" type="search">
-          <table id="table-demo" use="sort-table">
-            <thead><tr><th>Name</th><th data-type="num">Price (€)</th><th>Date</th></tr></thead>
-            <tbody>
-              <tr><td>Café</td><td>10.5</td><td data-sort="2026-03-01">Mar 1, 2026</td></tr>
-              <tr><td>case</td><td>2</td><td data-sort="2025-12-24">Dec 24, 2025</td></tr>
-              <tr><td>Bay</td><td>30</td><td data-sort="2026-01-15">Jan 15, 2026</td></tr>
-              <tr><td>Egg</td><td>100</td><td data-sort="2024-07-04">Jul 4, 2024</td></tr>
-              <tr><td>House 2</td><td>9</td><td data-sort="2026-11-30">Nov 30, 2026</td></tr>
-              <tr><td>House 10</td><td>1,250</td><td data-sort="2026-06-10">Jun 10, 2026</td></tr>
-            </tbody>
-          </table>
-          <small>Type «cafe»: it finds «Café». Click a header: the ▲/▼ indicator comes from <code>th[aria-sort]</code>. Numbers follow the page locale (<code>1,250</code> is 1250 in en).</small>
-        </div>
+          <section>
+            <p>Reorders the direct children with mouse, touch or keyboard: <kbd>Space</kbd> grabs, arrows move, <kbd>Space</kbd> drops, <kbd>Esc</kbd> cancels. New children become focusable automatically. It emits <code>sorted</code> with <code>{ item, from, to }</code> (or <code>{ command }</code>).</p>
+            <div class="demo">
+              <ul use="sortable on" on:sorted="log('sorted', e.detail.from + ' → ' + e.detail.to)">
+                <li>One</li><li>Two</li><li>Three</li><li>Four</li>
+              </ul>
+              <div cluster style="margin-top: var(--space-3)">
+                <button commandfor="cmd-list" command="--reverse">Reverse</button>
+                <button commandfor="cmd-list" command="--shuffle">Shuffle</button>
+              </div>
+              <ul id="cmd-list" use="sortable">
+                <li>Alpha</li><li>Beta</li><li>Gamma</li><li>Delta</li>
+              </ul>
+              <small>Drag an item, or focus one and use the keyboard. The two buttons are invokers handled by sortable itself.</small>
+            </div>
+          </section>
 
-        <h3 id="copy">copy</h3>
-        <p>Copies text to the clipboard. The source is <code>for="#id"</code> (the value or text of that element) or <code>text="…"</code>. It sets <code>[copied]</code> for 1.5 s and emits <code>copied</code>. The Clipboard API needs HTTPS or localhost.</p>
-        <div class="demo">
-          <pre id="code-demo">bun create weblin project &amp;&amp; cd project</pre>
-          <div cluster>
-            <button use="copy" for="#code-demo" on:copied="log('copied')">Copy the block</button>
-            <button use="copy" text="hello@example.org">Copy a text</button>
-            <input size="m" placeholder="Paste here to check">
-          </div>
-          <small><code>[copied]</code> is the styling hook: <code>[use~=copy][copied]::after { content: " ✓" }</code>.</small>
-        </div>
+          <section>
+            <p>Hides the children of the target that do not match what you type. It ignores accents and case and requires every word. The target is <code>for="#id"</code>; a table filters its rows. It emits <code>filtered</code> with <code>{ shown, total }</code>.</p>
+            <div class="demo">
+              <input use="filter on" for="#filter-list" on:filtered="log('filtered', e.detail.shown + '/' + e.detail.total)" placeholder="Filter… (try «cafe»)" type="search">
+              <ul id="filter-list">
+                <li>Café</li><li>House 10</li><li>House 2</li><li>Tea</li><li>Egg</li>
+              </ul>
+              <small>Type «cafe»: «Café» stays. Every word must match, in any order.</small>
+            </div>
+          </section>
 
-        <h3 id="mask">mask</h3>
-        <p>Formats an input while you type. <code>0</code> = digit, <code>A</code> = letter, <code>*</code> = either; any other character is literal. It sets <code>maxlength</code>, <code>inputmode</code>, <code>[complete]</code> when every slot is filled and an “Incomplete” custom validity, and it preserves the caret.</p>
-        <div class="demo">
-          <div cluster>
-            <label>Phone <input use="mask" mask="000 00 00 00" size="auto"></label>
-            <label>Date <input use="mask" mask="00/00/0000" placeholder="dd/mm/yyyy" size="auto"></label>
-            <label>IBAN <input use="mask" mask="AA00 0000 0000 0000 0000 0000" upper size="30"></label>
-          </div>
-          <small>Green border = <code>[complete]</code>; red = <code>:invalid</code> (incomplete).</small>
-        </div>
+          <section>
+            <p>Sorts a table by the clicked header. Text uses <code>Intl.Collator</code>; <code>data-type="num"</code> parses numbers with the page locale; <code>data-sort</code> on a cell overrides its text. It sets <code>aria-sort</code> on the active header (the ▲/▼ hook).</p>
+            <div class="demo">
+              <table id="table-demo" use="sort-table">
+                <thead><tr><th>Name</th><th data-type="num">Price (€)</th><th>Date</th></tr></thead>
+                <tbody>
+                  <tr><td>Café</td><td>10.5</td><td data-sort="2026-03-01">Mar 1, 2026</td></tr>
+                  <tr><td>case</td><td>2</td><td data-sort="2025-12-24">Dec 24, 2025</td></tr>
+                  <tr><td>Bay</td><td>30</td><td data-sort="2026-01-15">Jan 15, 2026</td></tr>
+                  <tr><td>Egg</td><td>100</td><td data-sort="2024-07-04">Jul 4, 2024</td></tr>
+                  <tr><td>House 2</td><td>9</td><td data-sort="2026-11-30">Nov 30, 2026</td></tr>
+                  <tr><td>House 10</td><td>1,250</td><td data-sort="2026-06-10">Jun 10, 2026</td></tr>
+                </tbody>
+              </table>
+              <small>Click a header: the indicator comes from <code>th[aria-sort]</code>. <code>1,250</code> is 1250 in the en locale.</small>
+            </div>
+          </section>
 
-        <h3 id="persist">persist</h3>
-        <p>Stores state in <code>localStorage</code> (or <code>sessionStorage</code> with <code>store="session"</code>) and restores it on return. Works on fields, forms, <code>&lt;details&gt;</code>, <code>contenteditable</code> and child order. On restore it fires real <code>input</code>/<code>change</code> events, so other behaviors react as if the user had typed.</p>
-        <div class="demo">
-          <form id="profile-demo" use="persist">
-            <label>Name <input name="name"></label>
-            <label>City <select name="city"><option>London</option><option>Paris</option><option>Berlin</option></select></label>
-            <label><input type="checkbox" name="news" value="1"> Send me updates</label>
-            <button type="reset" secondary>Reset (clears storage too)</button>
-          </form>
-          <details id="help-demo" use="persist">
-            <summary>Help (open/closed is remembered)</summary>
-            <p>Reload the page: this detail and the form above come back as they were.</p>
-          </details>
-        </div>
+          <section>
+            <p>Copies text to the clipboard. The source is <code>for="#id"</code> (the value or text of that element) or <code>text="…"</code>. It sets <code>[copied]</code> for 1.5 s and emits <code>copied</code>. The Clipboard API needs HTTPS or localhost.</p>
+            <div class="demo">
+              <pre id="code-demo">bun create weblin project &amp;&amp; cd project</pre>
+              <div cluster>
+                <button use="copy" for="#code-demo" on:copied="log('copied')">Copy the block</button>
+                <button use="copy" text="hello@example.org">Copy a text</button>
+                <input size="m" placeholder="Paste here to check">
+              </div>
+              <small><code>[copied]</code> is the styling hook: <code>[use~=copy][copied]::after { content: " ✓" }</code>.</small>
+            </div>
+          </section>
 
-        <h3 id="modifiers">on: and its modifiers</h3>
-        <p><code>on:event.modifier="code"</code> listens on the element. The code runs with <code>this</code> = the element, <code>e</code> = the event, and top-level <code>await</code> allowed. Modifiers are written after dots in the attribute name:</p>
-        <pre><code>&lt;button use="on" on:click.once.prevent="save()"&gt;
+          <section>
+            <p>Formats an input while you type. <code>0</code> = digit, <code>A</code> = letter, <code>*</code> = either; any other character is literal. It sets <code>maxlength</code>, <code>inputmode</code>, <code>[complete]</code> when every slot is filled and an “Incomplete” custom validity, and it preserves the caret.</p>
+            <div class="demo">
+              <div cluster>
+                <label>Phone <input use="mask" mask="000 00 00 00" size="auto"></label>
+                <label>Date <input use="mask" mask="00/00/0000" placeholder="dd/mm/yyyy" size="auto"></label>
+                <label>IBAN <input use="mask" mask="AA00 0000 0000 0000 0000 0000" upper size="30"></label>
+              </div>
+              <small>Green border = <code>[complete]</code>; red = <code>:invalid</code> (incomplete).</small>
+            </div>
+          </section>
+
+          <section>
+            <p>Stores state in <code>localStorage</code> (or <code>sessionStorage</code> with <code>store="session"</code>) and restores it on return. Works on fields, forms, <code>&lt;details&gt;</code>, <code>contenteditable</code> and child order. On restore it fires real <code>input</code>/<code>change</code> events, so other behaviors react as if the user had typed.</p>
+            <div class="demo">
+              <form id="profile-demo" use="persist">
+                <label>Name <input name="name"></label>
+                <label>City <select name="city"><option>London</option><option>Paris</option><option>Berlin</option></select></label>
+                <label><input type="checkbox" name="news" value="1"> Send me updates</label>
+                <button type="reset" secondary>Reset (clears storage too)</button>
+              </form>
+              <details id="help-demo" use="persist">
+                <summary>Help (open/closed is remembered)</summary>
+                <p>Reload the page: this detail and the form above come back as they were.</p>
+              </details>
+            </div>
+          </section>
+
+          <section>
+            <p><code>on:event="code"</code> listens on the element. The code runs with <code>this</code> = the element, <code>e</code> = the event, and top-level <code>await</code> allowed.</p>
+            <pre><code>&lt;button use="on" on:click="log('hi')"&gt;
+&lt;input  use="on" on:input="search(this.value)"&gt;</code></pre>
+            <div class="demo">
+              <div cluster>
+                <button use="on" on:click="log('click')">click</button>
+                <button use="on" on:click="log('wait…'); await wait(500); log('…done')">await</button>
+                <input use="on" on:input="log('input: ' + this.value)" placeholder="Type…">
+              </div>
+              <small>From JS, <code>el.on('click', 'button', fn)</code> does delegation: <code>this</code> is the matched button.</small>
+            </div>
+          </section>
+
+          <section>
+            <p>Modifiers are written after dots in the attribute name. They are parsed left to right:</p>
+            <pre><code>&lt;button use="on" on:click.once.prevent="save()"&gt;
 &lt;input  use="on" on:input.debounce.400="search(this.value)"&gt;</code></pre>
-        <table>
-          <thead><tr><th>Modifier</th><th>What it does</th></tr></thead>
-          <tbody>
-            <tr><td><code>.once</code></td><td>The listener removes itself after the first call.</td></tr>
-            <tr><td><code>.prevent</code></td><td>Calls <code>event.preventDefault()</code> before your code.</td></tr>
-            <tr><td><code>.stop</code></td><td>Calls <code>event.stopPropagation()</code> before your code.</td></tr>
-            <tr><td><code>.self</code></td><td>Runs only when <code>event.target === this</code>: ignores events bubbling from children.</td></tr>
-            <tr><td><code>.capture</code></td><td>Registers in the capture phase (parent first, then the target).</td></tr>
-            <tr><td><code>.passive</code></td><td>Promises not to call <code>preventDefault()</code>; the browser can scroll without waiting.</td></tr>
-            <tr><td><code>.outside</code></td><td>Listens on <code>document</code> and runs only when the event target is <em>outside</em> the element.</td></tr>
-            <tr><td><code>.debounce</code> <code>.debounce.N</code></td><td>Delays the handler N ms (default 200), resetting on each event. <code>.prevent</code>/<code>.stop</code> then run <em>after</em> the delay.</td></tr>
-          </tbody>
-        </table>
-
-        <div class="demo">
-          <div cluster>
-            <button use="on" on:click.once="log('.once: only the first click')">.once</button>
-            <label><input type="checkbox" use="on" on:click.prevent="log('.prevent: the checkbox never changes')"> .prevent (never checks)</label>
-          </div>
-
-          <div class="try" use="on" on:click="log('parent (bubble)')">
-            <button use="on" on:click.stop="log('.stop: child, parent never sees it')">.stop child</button>
-          </div>
-
-          <div class="try" use="on" on:click.self="log('.self: you clicked the box itself')">
-            .self box <button>child button (ignored)</button>
-          </div>
-
-          <div class="try" use="on" on:click.capture="log('.capture: parent, capture phase')">
-            <button use="on" on:click="log('child (bubble)')">.capture parent + child</button>
-          </div>
-
-          <div class="try" id="outside-demo" use="on" on:click.outside="log('.outside: you clicked outside the box')">
-            .outside box (click anywhere else)
-          </div>
-
-          <label>.debounce.400 <input use="on" on:input.debounce.400="log('.debounce.400: ' + this.value)"></label>
-          <small>The <code>.capture</code> demo logs the parent before the child in the event log. <code>.passive</code> has no visible demo: it is a performance hint.</small>
+            <table>
+              <thead><tr><th>Modifier</th><th>What it does</th></tr></thead>
+              <tbody>
+                <tr><td><code>.once</code></td><td>The listener removes itself after the first call.</td></tr>
+                <tr><td><code>.prevent</code></td><td>Calls <code>event.preventDefault()</code> before your code.</td></tr>
+                <tr><td><code>.stop</code></td><td>Calls <code>event.stopPropagation()</code> before your code.</td></tr>
+                <tr><td><code>.self</code></td><td>Runs only when <code>event.target === this</code>: ignores events bubbling from children.</td></tr>
+                <tr><td><code>.capture</code></td><td>Registers in the capture phase (parent first, then the target).</td></tr>
+                <tr><td><code>.passive</code></td><td>Promises not to call <code>preventDefault()</code>; the browser can scroll without waiting.</td></tr>
+                <tr><td><code>.outside</code></td><td>Listens on <code>document</code> and runs only when the event target is <em>outside</em> the element.</td></tr>
+                <tr><td><code>.debounce</code> <code>.debounce.N</code></td><td>Delays the handler N ms (default 200), resetting on each event. <code>.prevent</code>/<code>.stop</code> then run <em>after</em> the delay.</td></tr>
+              </tbody>
+            </table>
+            <div class="demo">
+              <div cluster>
+                <button use="on" on:click.once="log('.once: only the first click')">.once</button>
+                <label><input type="checkbox" use="on" on:click.prevent="log('.prevent: the checkbox never changes')"> .prevent (never checks)</label>
+              </div>
+              <div class="try" use="on" on:click="log('parent (bubble)')">
+                <button use="on" on:click.stop="log('.stop: child, parent never sees it')">.stop child</button>
+              </div>
+              <div class="try" use="on" on:click.self="log('.self: you clicked the box itself')">
+                .self box <button>child button (ignored)</button>
+              </div>
+              <div class="try" use="on" on:click.capture="log('.capture: parent, capture phase')">
+                <button use="on" on:click="log('child (bubble)')">.capture parent + child</button>
+              </div>
+              <div class="try" id="outside-demo" use="on" on:click.outside="log('.outside: you clicked outside the box')">
+                .outside box (click anywhere else)
+              </div>
+              <label>.debounce.400 <input use="on" on:input.debounce.400="log('.debounce.400: ' + this.value)"></label>
+              <small>The <code>.capture</code> demo logs the parent before the child. <code>.passive</code> has no visible demo: it is a performance hint.</small>
+            </div>
+          </section>
         </div>
       </section>
 
@@ -320,62 +355,73 @@
 invoker ──"command" event──▶ render / html
 JS      ──handle.api──────▶ render / html</code></pre>
 
-        <h3 id="sse">sse: receive a stream</h3>
-        <p><code>sse</code> opens <code>new EventSource(src)</code>. Every message from the server becomes an <code>sse</code> event on the element:</p>
-        <pre><code>el.addEventListener('sse', e =&gt; {
+        <div tabs>
+          <div tabbar>
+            <input type="radio" name="data" data-label="sse" checked>
+            <input type="radio" name="data" data-label="render">
+            <input type="radio" name="data" data-label="html">
+          </div>
+
+          <section>
+            <p><code>sse</code> opens <code>new EventSource(src)</code>. Every message from the server becomes an <code>sse</code> event on the element:</p>
+            <pre><code>el.addEventListener('sse', e =&gt; {
   e.detail.data   // the raw string from the server
   e.detail.json   // JSON.parse(data), or null
   e.detail.event  // "message", "update"…
   e.detail.id     // last event id
   e.detail.url    // the EventSource URL
 })</code></pre>
-        <ul>
-          <li>Attributes: <code>src</code>, <code>events="message update"</code> (named events to listen to), <code>with-credentials</code>.</li>
-          <li>It sets <code>[streaming]</code> while open and emits <code>sse-open</code> / <code>sse-error</code>.</li>
-          <li>The browser reconnects automatically; <code>unwire()</code> closes the connection.</li>
-          <li><code>EventSource</code> is GET-only and cannot send headers. For POST or auth headers you would need a <code>fetch</code> stream behavior that emits the same events.</li>
-        </ul>
-        <p>In one line: <code>&lt;div use="sse render" src="/events" template="#row"&gt;&lt;/div&gt;</code>.</p>
+            <ul>
+              <li>Attributes: <code>src</code>, <code>events="message update"</code> (named events to listen to), <code>with-credentials</code>.</li>
+              <li>It sets <code>[streaming]</code> while open and emits <code>sse-open</code> / <code>sse-error</code>.</li>
+              <li>The browser reconnects automatically; <code>unwire()</code> closes the connection.</li>
+              <li><code>EventSource</code> is GET-only and cannot send headers. For POST or auth headers you would need a <code>fetch</code> stream behavior that emits the same events.</li>
+            </ul>
+            <p>In one line: <code>&lt;div use="sse render" src="/events" template="#row"&gt;&lt;/div&gt;</code>.</p>
+          </section>
 
-        <h3 id="render">render: template + object</h3>
-        <p><code>render</code> clones a <code>&lt;template&gt;</code> and interpolates it with an object or an array of objects. Holes are <code>{{ dotted.path }}</code> in text or attribute values; values are inserted as text (never as HTML), so this path is safe by default.</p>
-        <ul>
-          <li>Template: <code>template="#selector"</code>, or a <code>&lt;template&gt;</code> child of the element.</li>
-          <li>Data: <code>json="…"</code>, <code>from="#json-source"</code>, an event detail, an invoker or the JS API.</li>
-          <li>An array renders the template once per item.</li>
-          <li>Emits <code>rendered</code> with <code>{ count, mode, data }</code> and sets <code>[error]</code> on bad JSON.</li>
-          <li>API: <code>uses.of(el)[0].api.render(data, mode?)</code>.</li>
-        </ul>
-        <div class="demo">
-          <template id="row"><li><b>{{name}}</b> <small>{{email}}</small></li></template>
-          <ul id="render-zone" use="render" template="#row" mode="append"
-              json='[{"name":"Ana","email":"ana@example.org"}]'></ul>
-          <div cluster style="margin-top: var(--space-3)">
-            <button commandfor="render-zone" command="--render"
-                    json='{"name":"Luis","email":"luis@example.org"}'>+ via invoker</button>
-            <button commandfor="render-zone" command="--clear">Clear</button>
-            <button onclick="uses.of(document.getElementById('render-zone')).find(h => h.name === 'render').api.render({ name: 'API', email: 'api@example.org' })">+ via API</button>
-          </div>
-          <small>What you see: the initial <code>json</code> renders Ana; the invoker sends a <code>command</code> to the list and it reads <code>json</code> from the button; the API button calls the handle directly. All three end in the same <code>render()</code>.</small>
+          <section>
+            <p><code>render</code> clones a <code>&lt;template&gt;</code> and interpolates it with an object or an array of objects. Holes are <code>{{ dotted.path }}</code> in text or attribute values; values are inserted as text (never as HTML), so this path is safe by default.</p>
+            <ul>
+              <li>Template: <code>template="#selector"</code>, or a <code>&lt;template&gt;</code> child of the element.</li>
+              <li>Data: <code>json="…"</code>, <code>from="#json-source"</code>, an event detail, an invoker or the JS API.</li>
+              <li>An array renders the template once per item.</li>
+              <li>Emits <code>rendered</code> with <code>{ count, mode, data }</code> and sets <code>[error]</code> on bad JSON.</li>
+              <li>API: <code>uses.of(el)[0].api.render(data, mode?)</code>.</li>
+            </ul>
+            <div class="demo">
+              <template id="row"><li><b>{{name}}</b> <small>{{email}}</small></li></template>
+              <ul id="render-zone" use="render" template="#row" mode="append"
+                  json='[{"name":"Ana","email":"ana@example.org"}]'></ul>
+              <div cluster style="margin-top: var(--space-3)">
+                <button commandfor="render-zone" command="--render"
+                        json='{"name":"Luis","email":"luis@example.org"}'>+ via invoker</button>
+                <button commandfor="render-zone" command="--clear">Clear</button>
+                <button onclick="uses.of(document.getElementById('render-zone')).find(h => h.name === 'render').api.render({ name: 'API', email: 'api@example.org' })">+ via API</button>
+              </div>
+              <small>What you see: the initial <code>json</code> renders Ana; the invoker sends a <code>command</code> to the list and it reads <code>json</code> from the button; the API button calls the handle directly. All three end in the same <code>render()</code>.</small>
+            </div>
+          </section>
+
+          <section>
+            <p><code>html</code> inserts a string, a node or a node list. It is the explicit raw path: useful for fragments produced by the server, dangerous if the content is not trusted. Scripts inserted this way do not run, but event-handler attributes in the HTML can.</p>
+            <ul>
+              <li>Sources: <code>from="#id"</code> (reads on wire), <code>url="…"</code> (fetches on wire, abortable), an event, an invoker or the API.</li>
+              <li>Emits <code>injected</code> with <code>{ count, mode }</code> and sets <code>[error]</code> on a failed fetch.</li>
+              <li>API: <code>uses.of(el)[0].api.inject(value, mode?)</code>.</li>
+            </ul>
+            <div class="demo">
+              <div id="html-zone" use="html" mode="append"></div>
+              <div cluster style="margin-top: var(--space-3)">
+                <button commandfor="html-zone" command="--html" html="<mark>hello from an invoker</mark>">HTML via invoker</button>
+                <button commandfor="html-zone" command="--clear">Clear</button>
+              </div>
+              <small>What you see: the zone starts empty. The invoker sends <code>--html</code> with an <code>html</code> attribute; the behavior parses it in a <code>&lt;template&gt;</code> and inserts the nodes.</small>
+            </div>
+          </section>
         </div>
 
-        <h3 id="html">html: inject raw HTML</h3>
-        <p><code>html</code> inserts a string, a node or a node list. It is the explicit raw path: useful for fragments produced by the server, dangerous if the content is not trusted. Scripts inserted this way do not run, but event-handler attributes in the HTML can.</p>
-        <ul>
-          <li>Sources: <code>from="#id"</code> (reads on wire), <code>url="…"</code> (fetches on wire, abortable), an event, an invoker or the API.</li>
-          <li>Emits <code>injected</code> with <code>{ count, mode }</code> and sets <code>[error]</code> on a failed fetch.</li>
-          <li>API: <code>uses.of(el)[0].api.inject(value, mode?)</code>.</li>
-        </ul>
-        <div class="demo">
-          <div id="html-zone" use="html" mode="append"></div>
-          <div cluster style="margin-top: var(--space-3)">
-            <button commandfor="html-zone" command="--html" html="<mark>hello from an invoker</mark>">HTML via invoker</button>
-            <button commandfor="html-zone" command="--clear">Clear</button>
-          </div>
-          <small>What you see: the zone starts empty. The invoker sends <code>--html</code> with an <code>html</code> attribute; the behavior parses it in a <code>&lt;template&gt;</code> and inserts the nodes.</small>
-        </div>
-
-        <h3 id="stream-demo">Putting it together: one event, two consumers</h3>
+        <h3>Putting it together: one event, two consumers</h3>
         <div class="demo">
           <div id="sse-zone" use="render html" template="#row" event="sse" mode="append"></div>
           <button style="margin-top: var(--space-3)"
@@ -385,7 +431,7 @@ JS      ──handle.api──────▶ render / html</code></pre>
           <small>What you see: the button dispatches the exact event shape that <code>sse</code> emits. The element has <code>render</code> and <code>html</code> wired, so the same event produces two things: <code>render</code> uses <code>detail.json</code> for the template, <code>html</code> uses <code>detail.data</code> as a raw fragment. With a server: <code>&lt;div use="sse render html" src="/events"&gt;</code>.</small>
         </div>
 
-        <h3 id="modes">Modes</h3>
+        <h3>Modes</h3>
         <p>Both <code>render</code> and <code>html</code> accept <code>mode="…"</code> (or a second argument to the API):</p>
         <table>
           <thead><tr><th>Mode</th><th>Where the new nodes go</th></tr></thead>
@@ -404,7 +450,9 @@ JS      ──handle.api──────▶ render / html</code></pre>
       <!-- ============================================================ -->
       <section id="sfc">
         <h2>SFC components</h2>
-        <p><code>sfc.js</code> is a minimal loader (3K): a <code>&lt;template&gt;</code> with typed props and a <code>&lt;script&gt;</code> that runs once per instance with <code>this</code> = props + <code>el</code>. No directives or reactivity: plain DOM inside the component.</p>
+        <p><code>sfc.js</code> is a minimal, independent loader (3K): <strong>it does not need <code>use.js</code></strong>. Load it with its own script tag and it works with plain HTML and any CSS (for example weblin) for static components:</p>
+        <pre><code>&lt;script type="module" src="use/sfc.js"&gt;&lt;/script&gt;</code></pre>
+        <p>A component is a <code>&lt;template&gt;</code> with typed props and a <code>&lt;script&gt;</code> that runs once per instance with <code>this</code> = props + <code>el</code>. No directives or reactivity: plain DOM inside the component.</p>
         <pre><code>&lt;define-component name="x-greet"&gt;
   &lt;template who:string="world"&gt;
     &lt;p&gt;Hello, &lt;b&gt;&lt;/b&gt;!&lt;/p&gt;
@@ -412,6 +460,7 @@ JS      ──handle.api──────▶ render / html</code></pre>
   &lt;/template&gt;
 &lt;/define-component&gt;
 &lt;x-greet who="uses"&gt;&lt;/x-greet&gt;</code></pre>
+        <p>External files are fetched from the page, or from <code>sfc.path</code> on <code>&lt;html&gt;</code>: <code>&lt;html sfc.path="components"&gt;</code> + <code>&lt;define-component src="x-hello.html"&gt;</code>. API: <code>sfc.define(tag, template)</code> · <code>sfc.register(root)</code>.</p>
         <div class="demo">
           <define-component name="x-greet">
             <template who:string="world">
@@ -425,7 +474,7 @@ JS      ──handle.api──────▶ render / html</code></pre>
             </template>
           </define-component>
           <x-greet who="uses"></x-greet>
-          <p style="margin-top: var(--space-3)">And from an external file (the tag comes from the filename, the folder from <code>sfc.path</code>): <code>&lt;define-component src="x-hello.html"&gt;</code></p>
+          <p style="margin-top: var(--space-3)">And from an external file:</p>
           <define-component src="x-hello.html"></define-component>
           <x-hello msg="external"></x-hello>
         </div>
@@ -469,7 +518,6 @@ JS      ──handle.api──────▶ render / html</code></pre>
             <tr><td><code>uses.define(name, fn)</code></td><td>Registers a behavior without a file.</td></tr>
             <tr><td><code>uses.behaviors</code></td><td><code>Map(name → behavior)</code>.</td></tr>
             <tr><td><code>uses.of(el)</code></td><td>Active handles: <code>{ name, el, api, active, destroy() }</code>.</td></tr>
-            <tr><td><code>uses.sfc</code></td><td><code>{ define, register }</code> when <code>sfc.js</code> is loaded.</td></tr>
           </tbody>
         </table>
         <p><strong>Cleanup:</strong> a behavior receives <code>{ signal }</code>, an <code>AbortSignal</code> that aborts on <code>unwire()</code>/<code>destroy()</code>. Use it for listeners (<code>addEventListener(…, { signal })</code>), <code>fetch</code> and other cancellable APIs; for timers, observers or connections, listen to its <code>abort</code> event. A behavior may also return a cleanup function (or <code>{ destroy }</code>).</p>
@@ -549,6 +597,7 @@ JS      ──handle.api──────▶ render / html</code></pre>
     localStorage.setItem('uses-theme', meta.content)
   }
 </script>
+<script type="module" src="use/sfc.js"></script>
 <script type="module" src="use.js"></script>
 </body>
 </html>

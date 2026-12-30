@@ -1,11 +1,12 @@
 /**
- * sfc.js — minimal single-file components. Load it with use="sfc".
+ * sfc.js — minimal single-file components. Load it with its own script tag:
+ *   <script type="module" src="use/sfc.js"></script>
+ * It does not need use.js: it works with plain HTML + any CSS (for example weblin).
  * <define-component> wraps a <template> (props: `name:type="default"`) with
  * optional <style>/<script>. The script runs once per instance with
  * `this` = { ...props, el }: no reactivity, directives or lifecycle.
- * API: uses.sfc.define(tag, template) · uses.sfc.register(root)
+ * API: sfc.define(tag, template) · sfc.register(root)
  */
-const uses = (window.uses ??= {})
 const components = new Map(), injected = new Set()
 const json = v => { try { return JSON.parse(v) } catch { return null } }
 const coercers = {
@@ -50,9 +51,8 @@ export function define(tag, tpl) {
 }
 
 const load = async src => {
-  // src is page-relative, or relative to sfc.path when it is set.
-  const host = [...document.querySelectorAll('[use~="sfc"]')].find(e => e.hasAttribute('sfc.path'))
-  const path = host?.getAttribute('sfc.path') ?? ''
+  // src is page-relative, or relative to sfc.path on <html>.
+  const path = document.documentElement.getAttribute('sfc.path') ?? ''
   const base = new URL(path ? path.replace(/\/+$/, '') + '/' : '', location.href)
   const tag = src.split(/[\/\\]/).pop().split('?')[0].replace(/\.html$/i, '')
   try {
@@ -74,8 +74,7 @@ export function register(root = document) {
   }
 }
 
-uses.sfc = { define, register }
-export default () => {}
+window.sfc = { define, register }
 document.readyState === 'loading'
   ? document.addEventListener('DOMContentLoaded', () => register(), { once: true })
   : register()

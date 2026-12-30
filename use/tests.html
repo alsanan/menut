@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" use="sfc sugar" sfc.path="components">
+<html lang="en" use="sugar" sfc.path="components">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -30,6 +30,7 @@
 <div id="sandbox"></div>
 
 <script type="module" src="use.js"></script>
+<script type="module" src="use/sfc.js"></script>
 <script type="module">
 const out = document.getElementById('out')
 const sandbox = document.getElementById('sandbox')
@@ -384,8 +385,8 @@ await test('sfc: define + props + script (plain DOM)', async () => {
   const tpl = document.createElement('template')
   tpl.setAttribute('msg:string', 'world')
   tpl.innerHTML = '<p>Hello, <b></b>!</p><script>this.el.querySelector("b").textContent = this.msg<\/script>'
-  uses.sfc.define('x-test-hello', tpl)
-  uses.sfc.define('x-test-hello', tpl)          // idempotent
+  sfc.define('x-test-hello', tpl)
+  sfc.define('x-test-hello', tpl)          // idempotent
   const el = document.createElement('x-test-hello')
   sandbox.append(el)
   await tick()
@@ -402,7 +403,7 @@ await test('sfc: define + props + script (plain DOM)', async () => {
 
 await test('sfc: external component (define-component src)', async () => {
   const box = make('<define-component src="x-hello.html"></define-component>')
-  uses.sfc.register(box)
+  sfc.register(box)
   for (let i = 0; i < 100 && !customElements.get('x-hello'); i++) await tick(20)
   ok(customElements.get('x-hello'), 'definition loaded;')
   const el = document.createElement('x-hello')
