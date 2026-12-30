@@ -63,7 +63,7 @@
   [use~=mask]:invalid { border-color: var(--red); }
 
   /* decorative dots next to the uses title (adorn) */
-  [dots] { display: flex; gap: .3ch; vertical-align: middle; align-items: center; }
+  [dots] { display: flex; gap: 2px; place-self: center; align-items: baseline; }
   [dots] span { width: 12px; height: 12px; border-radius: 50%; pointer-events: none; }
 
   /* mobile: keep the docs readable without changing the layout */
@@ -100,7 +100,12 @@
   </header>
 
   <section hero>
-    <h1 display>uses</h1>
+    <h1 display dots>
+        uses<span aria-hidden="true"></span>
+        <span aria-hidden="true" style="background-color:#FF3B30;"></span>
+        <span aria-hidden="true" style="background-color:light-dark(#FB0,#FC0);"></span>
+        <span aria-hidden="true" style="background-color:light-dark(#2C4,#34C759);"></span>
+    </h1>
     <p style="font-size: var(--fs-lg); max-width: 62ch; margin-inline: auto">
       A layer of <strong>behaviors</strong> over HTML: attributes are the input,
       events are the output and the DOM attributes are the state. No build,
@@ -123,12 +128,6 @@
 
   <div class="docs">
     <aside>
-      <span dots>
-        <span aria-hidden="true" style="background-color:#FF3B30;"></span>
-        <span aria-hidden="true" style="background-color:#FFCC00;"></span>
-        <span aria-hidden="true" style="background-color:#34C759;"></span>
-        uses
-      </span>
       <details open>
         <summary><strong>Sections</strong></summary>
         <nav>
