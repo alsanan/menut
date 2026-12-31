@@ -34,13 +34,21 @@ const debounce = (fn, ms = 200) => {
   return function (...a) { clearTimeout(t); t = setTimeout(() => fn.apply(this, a), ms) }
 }
 
+// Modifier grammar: `.modifier` is boolean; `.modifier.VALUE` gives one value
+// to a modifier that declares it here. In JS specs `=` also works:
+// `.debounce=400`. Adding a new value modifier is one entry in this registry.
+const MODIFIERS = { debounce: 1 }
+
 function on(spec, sel, fn, opts) {
   if (typeof sel === 'function') [sel, fn, opts] = [null, sel, fn]
   const [type, ...mods] = spec.split('.')
-  const m = {}                                   // `debounce=300` or, in attribute names, `debounce.300`
+  const m = {}
+  let wants = null
   for (const x of mods) {
-    if (/^\d+$/.test(x) && m.last) m[m.last] = x
-    else { const [k, v] = x.split('='); m[k] = v ?? true; m.last = k }
+    const i = x.indexOf('=')
+    if (i > -1) { m[x.slice(0, i)] = x.slice(i + 1); wants = null }
+    else if (wants) { m[wants] = x; wants = null }
+    else { m[x] = true; wants = MODIFIERS[x] ? x : null }
   }
   const cmd = type.startsWith('--')
   // a local controller is only needed for `.once`; otherwise reuse the caller's signal

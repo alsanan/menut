@@ -59,6 +59,9 @@ true; a value carries the state when there is more than one.
 - Parameterised modifiers take exactly one value: `.debounce.400`.
   In JavaScript specs `=` is also accepted: `.debounce=400`.
 - Read left to right; a value belongs to the modifier before it.
+- Value-taking modifiers are declared in the `MODIFIERS` registry in
+  `sugar.js` (`{ debounce: 1 }`). Adding `throttle` is one entry (`throttle: 1`),
+  and `.throttle.200` starts working with no parser changes.
 - New modifiers must fit one of the two forms.
 
 ## 5. Input/output symmetry

@@ -89,6 +89,7 @@ use/
 <tr><td>Modifiers</td><td><code>.modifier</code> (boolean) or <code>.modifier.VALUE</code> (e.g. <code>.debounce.400</code>); JS specs also accept <code>=</code></td></tr>
 </table>
 <p class="small">Exceptions: <code>on</code> emits nothing (it is the raw listener primitive); <code>persist</code> also re-emits native <code>input</code>/<code>change</code>.</p>
+<p class="small">Full contract: <a href="CONVENTIONS.md">CONVENTIONS.md</a>.</p>
 
 <h2>1 · uses · loader (use.js)</h2>
 <pre><code>&lt;script type="module" src="use.js"&gt;&lt;/script&gt;
@@ -135,7 +136,8 @@ el.on('click', fn, { signal })</code></pre>
 <p><code>.capture</code> <code>.passive</code> — native options</p>
 <p><code>.outside</code> — events outside the element</p></div>
 <div class="panel"><h3>Debounce</h3>
-<p><code>.debounce.N</code> — N milliseconds (default 200); delays <code>.prevent</code>.</p></div>
+<p><code>.debounce.N</code> — N milliseconds (default 200); delays <code>.prevent</code>.</p>
+<p class="small">Grammar: <code>.modifier</code> or <code>.modifier.VALUE</code>. Value modifiers are declared in sugar's <code>MODIFIERS</code> registry, so <code>.throttle.200</code> is one entry away.</p></div>
 </div>
 
 <h2>2 · sugar.js utilities</h2>
@@ -162,6 +164,7 @@ el.on('click', fn, { signal })</code></pre>
 <li><code>e</code> = event · <code>this</code> = element · top-level <code>await</code> is supported.</li>
 <li>Names and modifiers follow sugar.js; <code>=</code> is not valid in an attribute: use <code>debounce.400</code>.</li>
 <li>Compiled functions are cached per expression; <code>sugar.js</code> is imported from the behaviors directory if the page did not load it.</li>
+<li><strong>Exception:</strong> <code>on</code> emits no event of its own: it is the raw listener primitive that runs your code.</li>
 <li>CSP: requires <code>unsafe-eval</code>.</li>
 </ul>
 <footer><span>Weblin · Menut · uses</span><span>Page 1 / 2</span></footer>
@@ -200,6 +203,7 @@ el.on('click', fn, { signal })</code></pre>
 <li>Without <code>handle</code>, dragging does not start from fields, buttons, or links.</li>
 <li>Focusable items get <code>aria-keyshortcuts</code>; list items also get <code>aria-posinset</code>/<code>aria-setsize</code>, kept in sync after every move.</li>
 <li>Commands: <code>--reverse</code>, <code>--shuffle</code>. Animation: 160 ms; respects <code>prefers-reduced-motion</code>.</li>
+<li>Event: <code>sortable:sorted</code> · <code>detail = { data: item|null, meta: { from, to } }</code> · commands add <code>meta.command</code>.</li>
 </ul>
 
 <h2>filter · sort-table</h2>
@@ -210,6 +214,7 @@ el.on('click', fn, { signal })</code></pre>
 <li>Filtering ignores accents and case; all words must match. In tables, it filters <code>&lt;tbody&gt;</code>.</li>
 <li>Sort by clicking a <code>&lt;th&gt;</code> or pressing Enter/Space; natural sorting uses <code>Intl.Collator</code> and the page's <code>lang</code>.</li>
 <li><code>num</code>: parses thousands and decimals according to <code>lang</code> (for example, <code>1,250.5</code> in <code>en</code>).</li>
+<li>Events: <code>filter:filtered</code> <code>{ data: query, meta: { shown, total } }</code> · <code>sort-table:sorted</code> <code>{ data: header, meta: { index, direction } }</code>.</li>
 </ul>
 
 <h2>copy · mask</h2>
@@ -223,6 +228,7 @@ el.on('click', fn, { signal })</code></pre>
 <tr><td>Other</td><td>Literal character</td></tr>
 </table>
 <p><code>mask</code> sets <code>maxlength</code>, <code>inputmode</code>, <code>[complete]</code>, and “Incomplete” validity; it preserves the cursor. <code>copy</code> requires HTTPS or <code>localhost</code>.</p>
+<p class="small">Events: <code>copy:copied</code> <code>{ data: text }</code> · <code>mask:changed</code> <code>{ data: value, meta: { complete, valid } }</code>.</p>
 
 <h2>persist</h2>
 <pre><code>&lt;input id="search" use="persist"&gt;
@@ -237,7 +243,7 @@ el.on('click', fn, { signal })</code></pre>
 <tr><td>Container</td><td>Child order (by <code>id</code>)</td></tr>
 <tr><td><code>contenteditable</code></td><td>Text</td></tr>
 </table>
-<p>Key: <code>persist:&lt;path&gt;#&lt;id|name&gt;</code>. <code>key="theme"</code> shares the key across pages; <code>store="session"</code> uses session storage. On restore, dispatches real <code>input</code>/<code>change</code> events once everything is connected.</p>
+<p>Key: <code>persist:&lt;path&gt;#&lt;id|name&gt;</code>. <code>key="theme"</code> shares the key across pages; <code>store="session"</code> uses session storage. On restore, emits <code>persist:restored</code> (<code>{ data: saved, meta: { key } }</code>) and dispatches real <code>input</code>/<code>change</code> events once everything is connected.</p>
 
 <h2>Native, no JavaScript</h2>
 <pre><code>&lt;form oninput="total.value =

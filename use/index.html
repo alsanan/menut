@@ -380,7 +380,7 @@ JS      ──handle.api──────▶ render / html</code></pre>
 })</code></pre>
             <ul>
               <li>Attributes: <code>src</code>, <code>events="message update"</code> (named events to listen to), <code>with-credentials</code>.</li>
-              <li>It sets <code>[streaming]</code> while open and emits <code>sse-open</code> / <code>sse-error</code>.</li>
+              <li>It sets <code>[streaming]</code> while open, <code>[error]</code> on failure, and emits <code>sse:opened</code> / <code>sse:errored</code>.</li>
               <li>The browser reconnects automatically; <code>unwire()</code> closes the connection.</li>
               <li><code>EventSource</code> is GET-only and cannot send headers. For POST or auth headers you would need a <code>fetch</code> stream behavior that emits the same events.</li>
             </ul>
