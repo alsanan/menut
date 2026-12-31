@@ -1,25 +1,25 @@
 /**
  * sfc.js — single-file components for uses, plain JS.
  * Load it on its own (it does not need use.js):
- *   <script src="use/sfc.js" path="components"></script>
- * (or <html sfc.path="components"> as a fallback)
+ *   <script src="use/sfc.js" path="my-components"></script>
+ * (or <html sfc.path="my-components"> as a fallback)
  *
  * A component is a <template> with optional <style> and <script>:
- *   <define-component name="x-hello">
- *     <template msg:string="world">
- *       <p>Hello, <b></b>!</p>
- *       <script>this.el.querySelector('b').textContent = this.msg</script>
+ *   <define-component name="x-counter">
+ *     <template count:number="0">
+ *       <p>Clicks: <b></b></p>
+ *       <script>this.el.querySelector('b').textContent = this.count</script>
  *     </template>
  *   </define-component>
- *   <define-component src="x-hello.html"></define-component>
- *   <x-hello msg="uses"></x-hello>
+ *   <define-component src="x-counter.html"></define-component>
+ *   <x-counter count="10"></x-counter>
  *
  * Declarative surface (attributes only):
  *   <template name:type="default"      prop (string number boolean date array object)
  *             shadowrootmode="open"    shadow DOM instead of light DOM
  *             shadowrootdelegatesfocus>
  *   <define-component name="tag" | src="file.html">
- *   <x-hello prop="value">             props come from the element attributes
+ *   <x-counter count="10">             props come from the element attributes
  *
  * The <script> runs once per instance with `this` = { ...props, el, signal }.
  * It may assign onpropchange, onconnected and ondisconnected. There is no

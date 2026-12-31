@@ -7,13 +7,16 @@
  *   <form id="profile" use="persist">…</form>       every named field (never password or file)
  *   <details id="help" use="persist">             open/closed
  *   <ul id="list" use="sortable persist">        order of the children (they need an id)
- *   <div id="nota" contenteditable use="persist">  text
+ *   <div id="note" contenteditable use="persist">  text
  *
- * Key: id (or name), scoped to the page path. key="tema" makes it shared by all pages.
+ * Key: id (or name), scoped to the page path. key="theme" makes it shared by all pages.
  * Restored values are applied at once and then announced with real `input`/`change`
  * events (after the other behaviors are wired), so  <form oninput="">, filter, mask…
- * react exactly as if the user had typed them. A form's `reset` clears its entry.
+ * react exactly as if the user had typed them. It also fires `persist:restored`
+ * with detail = { data: saved, meta: { key } }. A form's `reset` clears its entry.
  */
+import { emit } from './_util.js'
+
 export default (el, { signal }) => {
   const store = (() => { try { return el.getAttribute('store') === 'session' ? sessionStorage : localStorage } catch { return null } })()
   if (!store) return console.warn('[persist] storage unavailable')
@@ -50,7 +53,7 @@ export default (el, { signal }) => {
       else if (f.type === 'select-multiple') for (const o of f.options) o.selected = v.includes(o.value)
       else f.value = v[0] ?? ''
     }
-    if (saved) fire(el, 'input', 'change')
+    if (saved) { emit(el, 'persist:restored', saved, { key: k }); fire(el, 'input', 'change') }
     on(el, 'input', () => save(read()))
     on(el, 'change', () => save(read()))
     on(el, 'reset', () => setTimeout(() => store.removeItem(k)))
@@ -59,7 +62,7 @@ export default (el, { signal }) => {
 
   // ---- <details> ----
   if (el instanceof HTMLDetailsElement) {
-    if (saved != null) el.open = !!saved
+    if (saved != null) { el.open = !!saved; emit(el, 'persist:restored', saved, { key: k }) }
     on(el, 'toggle', () => save(el.open))
     return
   }
@@ -72,6 +75,7 @@ export default (el, { signal }) => {
       else if (radio) el.checked = saved === el.value
       else if (multi) for (const o of el.options) o.selected = saved.includes(o.value)
       else el.value = saved
+      emit(el, 'persist:restored', saved, { key: k })
       fire(el, 'input', 'change')
     }
     const write = () => {
@@ -87,18 +91,19 @@ export default (el, { signal }) => {
 
   // ---- contenteditable ----
   if (el.isContentEditable) {
-    if (saved != null) { el.innerText = saved; fire(el, 'input') }
+    if (saved != null) { el.innerText = saved; emit(el, 'persist:restored', saved, { key: k }); fire(el, 'input') }
     on(el, 'input', () => save(el.innerText))
     return
   }
 
-  // ---- container: order of children by id (listens to sortable's `sorted`) ----
+  // ---- container: order of children by id (listens to sortable's `sortable:sorted`) ----
   const ids = () => [...el.children].map(c => c.id)
   if (Array.isArray(saved)) {
     const by = new Map([...el.children].map(c => [c.id, c]))
     const known = saved.filter(id => by.has(id)).map(id => by.get(id))
     el.append(...known, ...[...el.children].filter(c => !known.includes(c)))
+    emit(el, 'persist:restored', saved, { key: k })
   }
   if ([...el.children].some(c => !c.id)) console.warn('[persist] children need an id to keep their order', el)
-  on(el, 'sorted', () => save(ids()))
+  on(el, 'sortable:sorted', () => save(ids()))
 }

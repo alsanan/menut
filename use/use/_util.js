@@ -1,9 +1,12 @@
 /**
- * _swap.js — internal helpers shared by the sse, render and html behaviors.
- * It is not a behavior: do not load it with use="_swap".
+ * _util.js — internal helpers shared by the behaviors. Not a behavior.
+ *
+ * The event contract (see CONVENTIONS.md):
+ *   type   = "<behavior>:<event>"   (past participle when it reports a result)
+ *   detail = { data, meta }         always both keys
  */
-export const emit = (el, type, detail) =>
-  el.dispatchEvent(new CustomEvent(type, { bubbles: true, detail }))
+export const emit = (el, type, data = null, meta = {}) =>
+  el.dispatchEvent(new CustomEvent(type, { bubbles: true, detail: { data, meta } }))
 
 export const parse = text => { try { return JSON.parse(text) } catch { return null } }
 
@@ -56,8 +59,12 @@ export const fill = (tpl, data) => {
   return frag
 }
 
-// The data carried by an event: { json } or { data } (SSE style), a JSON string, or the detail itself.
-export const dataOf = detail =>
-  detail?.json ??
-  (detail?.data != null ? parse(detail.data) ?? detail.data
-    : typeof detail === 'string' ? parse(detail) ?? detail : detail)
+// The data carried by an event: the normalized { data, meta } shape, a JSON
+// string, or the legacy { json } / { data } shape.
+export const dataOf = detail => {
+  if (detail == null) return detail
+  if (detail.meta != null) return detail.data
+  if (detail.json != null) return detail.json
+  if (detail.data != null) return parse(detail.data) ?? detail.data
+  return typeof detail === 'string' ? parse(detail) ?? detail : detail
+}

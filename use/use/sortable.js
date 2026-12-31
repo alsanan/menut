@@ -7,12 +7,14 @@
  * Pointer (mouse, touch, pen) and keyboard:
  *   focus an item → Space/Enter grabs → arrows move → Space/Enter drops, Esc cancels.
  * Styling hooks: [dragging] on the item being dragged, [grabbed] while keyboard-moving.
- * Fires a bubbling `sorted` event on the container: detail = { item, from, to }.
+ * Fires a bubbling `sortable:sorted` event on the container:
+ * detail = { data: item|null, meta: { from, to } } (command: { from: -1, to: -1, command }).
  * Invoker commands (HTML only, no JS):
  *   <button commandfor="list" command="--reverse">   <button commandfor="list" command="--shuffle">
- *   (these fire `sorted` too, with detail = { item: null, command })
  * Only direct children are sortable; dynamic ones need no re-wiring.
  */
+import { emit } from './_util.js'
+
 export default (el, { signal }) => {
   const handleSel = el.getAttribute('handle')
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
@@ -63,7 +65,7 @@ export default (el, { signal }) => {
 
   const done = (item, from) => {
     const to = items().indexOf(item)
-    if (to !== from) el.dispatchEvent(new CustomEvent('sorted', { bubbles: true, detail: { item, from, to } }))
+    if (to !== from) emit(el, 'sortable:sorted', item, { from, to })
   }
 
   // ---- pointer ----
@@ -160,6 +162,6 @@ export default (el, { signal }) => {
       return l } }[e.command]
     if (!fn) return
     flip(() => el.append(...fn(items())))
-    el.dispatchEvent(new CustomEvent('sorted', { bubbles: true, detail: { item: null, from: -1, to: -1, command: e.command } }))
+    emit(el, 'sortable:sorted', null, { from: -1, to: -1, command: e.command })
   }, { signal })
 }

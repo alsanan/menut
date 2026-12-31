@@ -5,7 +5,10 @@
  * Slots:  0 = digit   A = letter   * = letter or digit.   Anything else is literal.
  * Sets maxlength, inputmode (numeric if only digits), [complete] when every slot
  * is filled, and a validity message while it is incomplete (so :invalid works).
+ * Fires `mask:changed` with detail = { data: value, meta: { complete, valid } }.
  */
+import { emit } from './_util.js'
+
 export default (el, { signal }) => {
   const mask = el.getAttribute('mask')
   if (!mask) return console.warn('[mask] missing mask="…"', el)
@@ -40,7 +43,10 @@ export default (el, { signal }) => {
 
   el.maxLength = mask.length
   if (!el.hasAttribute('inputmode')) el.inputMode = /[A*]/.test(mask) ? 'text' : 'numeric'
-  el.addEventListener('input', apply, { signal })
+  el.addEventListener('input', () => {
+    apply()
+    emit(el, 'mask:changed', el.value, { complete: el.hasAttribute('complete'), valid: el.validity.valid })
+  }, { signal })
   apply()
   signal.addEventListener('abort', () => { el.removeAttribute('complete'); el.setCustomValidity('') })
 }

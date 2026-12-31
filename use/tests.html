@@ -23,14 +23,14 @@
 </head>
 <body>
 <h1>uses · tests</h1>
-<p><a href="index.html">demo</a> · <a href="components.html">components</a> · <a href="cheatsheet.html">cheatsheet</a></p>
+<p><a href="index.html">demo</a> · <a href="cheatsheet.html">cheatsheet</a></p>
 <p id="summary">Running…</p>
 <p>Serve the folder over HTTP (modules do not load from <code>file://</code>). No external dependencies.</p>
 <div id="out"></div>
 <div id="sandbox"></div>
 
 <script type="module" src="use.js"></script>
-<script src="use/sfc.js" path="components"></script>
+<script src="use/sfc.js"></script>
 <script type="module">
 const out = document.getElementById('out')
 const sandbox = document.getElementById('sandbox')
@@ -131,14 +131,14 @@ await test('filter: accent-insensitive, several words, event and restored [hidde
   await uses.wire(box)
   const q = box.querySelector('input'), list = box.querySelector('ul')
   let detail = null
-  q.addEventListener('filtered', e => (detail = e.detail))
+  q.addEventListener('filter:filtered', e => (detail = e.detail))
   q.value = 'cafe'
   q.dispatchEvent(new Event('input', { bubbles: true }))
   eq(list.children[0].hidden, false, 'Café visible;')
   eq(list.children[1].hidden, true, 'House hidden;')
   eq(list.children[2].hidden, true, 'the already hidden row stays hidden;')
-  eq(detail.shown, 1, 'shown;')
-  eq(detail.total, 3, 'total;')
+  eq(detail.meta.shown, 1, 'shown;')
+  eq(detail.meta.total, 3, 'total;')
   q.value = 'house 10'
   q.dispatchEvent(new Event('input', { bubbles: true }))
   eq(list.children[1].hidden, false, 'two words;')
@@ -152,17 +152,21 @@ await test('mask: formats, [complete] and validity', async () => {
   const box = make('<input use="mask" mask="000 00">')
   await uses.wire(box)
   const el = box.querySelector('input')
+  let changed = null
+  el.addEventListener('mask:changed', e => (changed = e.detail))
   eq(el.maxLength, 6, 'maxlength;')
   eq(el.inputMode, 'numeric', 'inputmode;')
   el.value = '12345'
   el.dispatchEvent(new Event('input', { bubbles: true }))
   eq(el.value, '123 45', 'format;')
   ok(el.hasAttribute('complete'), '[complete];')
+  eq(changed.meta.complete, true, 'mask:changed complete;')
   eq(el.validity.customError, false, 'complete is valid;')
   el.value = '1'
   el.dispatchEvent(new Event('input', { bubbles: true }))
   ok(!el.hasAttribute('complete'), 'incomplete has no [complete];')
   ok(el.validity.customError, 'incomplete is invalid;')
+  eq(changed.meta.complete, false, 'mask:changed incomplete;')
   uses.unwire(box)
   ok(!el.hasAttribute('complete'), 'unwire clears [complete];')
   eq(el.validity.customError, false, 'unwire clears validity;')
@@ -179,9 +183,14 @@ await test('sort-table: text, locale number (1,250 = 1250 in en) and data-sort',
   await uses.wire(box)
   const [thName, thNum, thDate] = box.querySelectorAll('th')
   const first = () => box.querySelector('tbody tr').cells[0].textContent
+  let sortedDetail = null
+  box.querySelector('table').addEventListener('sort-table:sorted', e => (sortedDetail = e.detail))
   thNum.click()
   eq(first(), 'A', 'num asc: 9 before 1250;')
   eq(thNum.getAttribute('aria-sort'), 'ascending', 'aria-sort asc;')
+  eq(thNum.getAttribute('sorted-by'), 'ascending', '[sorted-by] asc;')
+  eq(sortedDetail.meta.direction, 'ascending', 'event direction;')
+  eq(sortedDetail.meta.index, 1, 'event index;')
   thNum.click()
   eq(first(), 'B', 'num desc;')
   eq(thNum.getAttribute('aria-sort'), 'descending', 'aria-sort desc;')
@@ -191,6 +200,7 @@ await test('sort-table: text, locale number (1,250 = 1250 in en) and data-sort',
   eq(first(), 'B', 'data-sort asc;')
   eq(thDate.getAttribute('aria-sort'), 'ascending', 'aria-sort on the active column;')
   eq(thNum.hasAttribute('aria-sort'), false, 'aria-sort is unique;')
+  eq(thNum.hasAttribute('sorted-by'), false, '[sorted-by] is unique;')
   uses.unwire(box); box.remove()
 })
 
@@ -208,8 +218,11 @@ await test('persist: field, form and restore', async () => {
   eq(JSON.parse(localStorage.getItem(`persist:${location.pathname}#test-form`)).a[0], 'x', 'form saved;')
   uses.unwire(box); box.remove()
   const box2 = make('<input id="test-persist" use="persist">')
+  let restored = null
+  box2.addEventListener('persist:restored', e => (restored = e.detail))
   await uses.wire(box2)
   eq(box2.querySelector('input').value, 'hello', 'restored;')
+  eq(restored.data, 'hello', 'persist:restored;')
   uses.unwire(box2); box2.remove()
   localStorage.removeItem(key)
   localStorage.removeItem(`persist:${location.pathname}#test-form`)
@@ -220,14 +233,14 @@ await test('sortable: keyboard moves and emits sorted', async () => {
   await uses.wire(box)
   const list = box.querySelector('ul'), [a] = list.children
   let detail = null
-  list.addEventListener('sorted', e => (detail = e.detail))
+  list.addEventListener('sortable:sorted', e => (detail = e.detail))
   a.focus()
   a.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
   a.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
   a.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
   eq([...list.children].map(c => c.textContent).join(''), 'BAC', 'order;')
-  eq(detail?.from, 0, 'from;')
-  eq(detail?.to, 1, 'to;')
+  eq(detail.meta.from, 0, 'from;')
+  eq(detail.meta.to, 1, 'to;')
   eq(list.children[0].getAttribute('aria-posinset'), '1', 'aria-posinset;')
   uses.unwire(box); box.remove()
 })
@@ -344,7 +357,7 @@ await test('html: from, SSE event and API', async () => {
   await uses.wire(box)
   const h = box.querySelector('#h')
   eq(h.innerHTML, '<b>hello</b>', 'from;')
-  h.dispatchEvent(new CustomEvent('sse', { detail: { data: '<i>u</i>' } }))
+  h.dispatchEvent(new CustomEvent('sse:received', { detail: { data: '<i>u</i>' } }))
   eq(h.innerHTML, '<b>hello</b><i>u</i>', 'SSE event;')
   uses.of(h).find(x => x.name === 'html').api.inject('<u>api</u>', 'prepend')
   eq(h.firstElementChild.tagName, 'U', 'API prepend;')
@@ -364,16 +377,16 @@ await test('sse: EventSource, sse event and close on unwire', async () => {
     await uses.wire(box)
     const el = box.firstElementChild
     let detail = null
-    el.addEventListener('sse', e => (detail = e.detail))
+    el.addEventListener('sse:received', e => (detail = e.detail))
     fake.listeners.open.forEach(f => f({}))
     eq(el.hasAttribute('streaming'), true, '[streaming];')
     fake.listeners.message.forEach(f => f({ data: '{"x":1}', lastEventId: '7' }))
-    eq(detail.json.x, 1, 'json;')
-    eq(detail.event, 'message', 'event;')
-    eq(detail.id, '7', 'id;')
+    eq(detail.data.x, 1, 'json;')
+    eq(detail.meta.event, 'message', 'event;')
+    eq(detail.meta.id, '7', 'id;')
     fake.listeners.update.forEach(f => f({ data: 'text', lastEventId: '' }))
-    eq(detail.event, 'update', 'named event;')
-    eq(detail.json, null, 'json null;')
+    eq(detail.meta.event, 'update', 'named event;')
+    eq(detail.data, 'text', 'raw data;')
     uses.unwire(box)
     ok(fake.closed, 'close;')
     eq(el.hasAttribute('streaming'), false, 'no [streaming];')
@@ -418,17 +431,21 @@ await test('sfc: shadow, prop, onpropchange i signal', async () => {
   eq(el.dataset.aborted, 'yes', 'signal abortat en desconnectar;')
 })
 
-await test('sfc: external component (define-component src)', async () => {
-  const box = make('<define-component src="x-hello.html"></define-component>')
-  sfc.register(box)
-  for (let i = 0; i < 100 && !customElements.get('x-hello'); i++) await tick(20)
-  ok(customElements.get('x-hello'), 'definition loaded;')
-  const el = document.createElement('x-hello')
-  el.setAttribute('msg', 'external')
-  sandbox.append(el)
-  await tick()
-  eq(el.textContent.replace(/\s+/g, ' ').trim(), 'Hello, external!', 'external render;')
-  el.remove()
+await test('sfc: external component (fetch + define-component src)', async () => {
+  const realFetch = window.fetch
+  window.fetch = async () => new Response('<template msg:string="hi"><p>Hello, <b></b>!</p><script>this.el.querySelector("b").textContent = this.msg<\/script></template>')
+  try {
+    const box = make('<define-component src="x-stub.html"></define-component>')
+    sfc.register(box)
+    for (let i = 0; i < 100 && !customElements.get('x-stub'); i++) await tick(20)
+    ok(customElements.get('x-stub'), 'definition loaded;')
+    const el = document.createElement('x-stub')
+    el.setAttribute('msg', 'external')
+    sandbox.append(el)
+    await tick()
+    eq(el.textContent.replace(/\s+/g, ' ').trim(), 'Hello, external!', 'external render;')
+    el.remove()
+  } finally { window.fetch = realFetch }
 })
 
 const summary = document.getElementById('summary')

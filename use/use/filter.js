@@ -5,9 +5,11 @@
  *   <table id="people">…</table>                 (a table filters its <tbody> rows)
  *
  * Matching is case/accent-insensitive on textContent. Hidden items get [hidden].
- * A bubbling `filtered` event carries { shown, total } so any listener can
- * display it. Rows hidden for other reasons are restored as they were on unwire.
+ * Fires `filter:filtered` with detail = { data: query, meta: { shown, total } }.
+ * Rows hidden for other reasons are restored as they were on unwire.
  */
+import { emit } from './_util.js'
+
 export default (el, { signal }) => {
   const target = document.querySelector(el.getAttribute('for'))
   if (!target) return console.warn('[filter] no target for', el.getAttribute('for'))
@@ -25,7 +27,7 @@ export default (el, { signal }) => {
       r.hidden = !ok
       shown += ok
     }
-    el.dispatchEvent(new CustomEvent('filtered', { bubbles: true, detail: { shown, total: all.length } }))
+    emit(el, 'filter:filtered', el.value, { shown, total: all.length })
   }
   el.addEventListener('input', run, { signal })
   signal.addEventListener('abort', () => touched.forEach((hidden, r) => (r.hidden = hidden)))

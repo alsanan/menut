@@ -3,8 +3,11 @@
  *   <button use="copy" for="#code">Copy</button>     copies value/text of #code
  *   <button use="copy" text="hello">Copy</button>    copies a fixed text
  * Sets [copied] for 1.5 s (style it: [copied]::after { content: " ✓" }) and
- * fires a bubbling `copied` event. Needs https or localhost (Clipboard API).
+ * fires `copy:copied` with detail = { data: text, meta: {} }.
+ * Needs https or localhost (Clipboard API).
  */
+import { emit } from './_util.js'
+
 export default (el, { signal }) => {
   let timer
   el.addEventListener('click', async () => {
@@ -13,7 +16,7 @@ export default (el, { signal }) => {
     if (text == null) return console.warn('[copy] nothing to copy: add for="#id" or text="…"')
     try { await navigator.clipboard.writeText(text) } catch (e) { return console.warn('[copy]', e.message) }
     el.setAttribute('copied', '')
-    el.dispatchEvent(new CustomEvent('copied', { bubbles: true, detail: { text } }))
+    emit(el, 'copy:copied', text)
     clearTimeout(timer)
     timer = setTimeout(() => el.removeAttribute('copied'), 1500)
   }, { signal })

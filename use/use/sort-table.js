@@ -4,9 +4,14 @@
  *   <table use="sort-table">…</table>
  *   <th data-type="num">  numeric (default: text, locale-aware, numeric-aware)
  *   <td data-sort="2026-12-27">  optional explicit sort key for a cell
- * Sets aria-sort on the active header. Enter/Space on a focused <th> also sorts.
+ * Sets aria-sort on the active header (accessibility) and a plain
+ * [sorted-by="ascending|descending"] attribute (the public state hook).
+ * Fires `sort-table:sorted` with detail = { data: header text, meta: { index, direction } }.
+ * Enter/Space on a focused <th> also sorts.
  * Numbers follow the page language: 1.250 is 1250 in ca; 1,250.5 is 1250.5 in en.
  */
+import { emit } from './_util.js'
+
 export default (el, { signal }) => {
   const head = el.tHead?.rows[0]
   if (!head) return
@@ -31,8 +36,10 @@ export default (el, { signal }) => {
   const sort = th => {
     const i = th.cellIndex, numeric = th.dataset.type === 'num'
     const dir = th.getAttribute('aria-sort') === 'ascending' ? -1 : 1
-    for (const h of head.cells) h.removeAttribute('aria-sort')
-    th.setAttribute('aria-sort', dir > 0 ? 'ascending' : 'descending')
+    for (const h of head.cells) { h.removeAttribute('aria-sort'); h.removeAttribute('sorted-by') }
+    const direction = dir > 0 ? 'ascending' : 'descending'
+    th.setAttribute('aria-sort', direction)
+    th.setAttribute('sorted-by', direction)
     for (const body of el.tBodies) {
       const rows = [...body.rows].sort((a, b) => {
         const x = key(a, i, numeric), y = key(b, i, numeric)
@@ -40,6 +47,7 @@ export default (el, { signal }) => {
       })
       body.append(...rows)
     }
+    emit(el, 'sort-table:sorted', th.textContent.trim(), { index: i, direction })
   }
   for (const th of head.cells) th.tabIndex = 0
   head.addEventListener('click', e => { const th = e.target.closest('th'); if (th) sort(th) }, { signal })

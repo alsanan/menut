@@ -73,21 +73,28 @@ footer{display:flex;justify-content:space-between;gap:12px;border-top:1px solid 
 <tr><td>Native</td><td>—</td><td><code>oninput</code>, invokers</td></tr>
 </table>
 <pre><code>index.html
-components.html
 use.js
 tests.html
-components/
-  x-counter.html
 use/
   sugar  sfc
   on  sortable  filter  sort-table
   copy  mask  persist  sse  render  html   (.js)</code></pre>
 <p class="note">One namespace (<code>uses</code>), one protocol: attributes in · events out · attributes as state. Serve over HTTP (or HTTPS), not <code>file://</code>.</p>
 
+<h2>0 · The contract</h2>
+<table>
+<tr><th>Rule</th><th>Value</th></tr>
+<tr><td>Event name</td><td><code>&lt;behavior&gt;:&lt;event&gt;</code>, past participle for results: <code>sortable:sorted</code>, <code>sse:received</code></td></tr>
+<tr><td>Event detail</td><td><code>{ data, meta }</code> always: <code>data</code> = payload, <code>meta</code> = counters, mode, url, raw…</td></tr>
+<tr><td>State</td><td>Plain attributes: <code>[copied]</code> <code>[streaming]</code> <code>[complete]</code> <code>[error]</code> <code>[sorted-by]</code>. ARIA is additional (<code>aria-sort</code>)</td></tr>
+<tr><td>Modifiers</td><td><code>.modifier</code> (boolean) or <code>.modifier.VALUE</code> (e.g. <code>.debounce.400</code>); JS specs also accept <code>=</code></td></tr>
+</table>
+<p class="small">Exceptions: <code>on</code> emits nothing (it is the raw listener primitive); <code>persist</code> also re-emits native <code>input</code>/<code>change</code>.</p>
+
 <h2>1 · uses · loader (use.js)</h2>
 <pre><code>&lt;script type="module" src="use.js"&gt;&lt;/script&gt;
 &lt;html use="sugar"&gt;          &lt;!-- optional sugar --&gt;
-&lt;script src="use/sfc.js" path="components"&gt;&lt;/script&gt;   &lt;!-- independent --&gt;
+&lt;script src="use/sfc.js" path="my-components"&gt;&lt;/script&gt;   &lt;!-- independent --&gt;
 
 &lt;ul use="sortable"&gt;
 &lt;input use="filter mask persist"&gt;
@@ -147,8 +154,8 @@ el.on('click', fn, { signal })</code></pre>
 <p class="small">Globals are shorthands: <code>$</code>, <code>$$</code>, <code>wait</code>, <code>debounce</code>, <code>transition</code>; the same functions live on <code>uses</code>. No <code>_</code> global: that is Menut's global (<code>window._</code>); this layer's namespace is <code>uses</code> (<code>window.uses</code>). Inside an SFC expression <code>_</code> is only the instance state.</p>
 
 <h2>3 · on.js attribute listeners</h2>
-<pre><code>&lt;ul use="sortable on" on:sorted="out(e)"&gt;
-&lt;input use="filter on" on:filtered="out(e)"&gt;
+<pre><code>&lt;ul use="sortable on" on:sortable:sorted="out(e)"&gt;
+&lt;input use="filter on" on:filter:filtered="out(e)"&gt;
 &lt;button use="on" on:click.once="alert(1)"&gt;
 &lt;div use="on" on:--greet="out(e.source)"&gt;
 &lt;input use="on" on:input.debounce.400="q(this.value)"&gt;
@@ -174,15 +181,15 @@ el.on('click', fn, { signal })</code></pre>
 <p class="small"><code>sugar</code> is loaded with <code>use="sugar"</code>: it has no per-element behavior; loading the module is the point. <code>sfc.js</code> is independent: load it with its own script tag.</p>
 <table>
 <tr><th>Name</th><th>Attributes</th><th>Emits · CSS hook</th></tr>
-<tr><td><code>sortable</code></td><td><code>handle</code></td><td><code>sorted</code> · <code>[dragging]</code> <code>[grabbed]</code></td></tr>
-<tr><td><code>filter</code></td><td><code>for="#id"</code></td><td><code>filtered</code> · <code>[hidden]</code></td></tr>
-<tr><td><code>sort-table</code></td><td><code>data-type="num"</code> <code>data-sort</code></td><td><code>th[aria-sort]</code></td></tr>
-<tr><td><code>copy</code></td><td><code>for</code> or <code>text</code></td><td><code>copied</code> · <code>[copied]</code></td></tr>
-<tr><td><code>mask</code></td><td><code>mask</code> <code>upper</code></td><td><code>[complete]</code> <code>:invalid</code></td></tr>
-<tr><td><code>persist</code></td><td><code>id</code> | <code>name</code> | <code>key</code>, <code>store</code></td><td>Dispatches <code>input</code>/<code>change</code></td></tr>
-<tr><td><code>sse</code></td><td><code>src</code> <code>events</code> <code>with-credentials</code></td><td><code>sse</code> <code>sse-open</code> <code>sse-error</code> · <code>[streaming]</code></td></tr>
-<tr><td><code>render</code></td><td><code>template</code> <code>json</code> <code>from</code> <code>event</code> <code>mode</code></td><td><code>rendered</code> · <code>[error]</code></td></tr>
-<tr><td><code>html</code></td><td><code>from</code> <code>url</code> <code>event</code> <code>mode</code></td><td><code>injected</code> · <code>[error]</code></td></tr>
+<tr><td><code>sortable</code></td><td><code>handle</code></td><td><code>sortable:sorted</code> · <code>[dragging]</code> <code>[grabbed]</code></td></tr>
+<tr><td><code>filter</code></td><td><code>for="#id"</code></td><td><code>filter:filtered</code> · <code>[hidden]</code></td></tr>
+<tr><td><code>sort-table</code></td><td><code>data-type="num"</code> <code>data-sort</code></td><td><code>sort-table:sorted</code> · <code>th[aria-sort]</code> <code>th[sorted-by]</code></td></tr>
+<tr><td><code>copy</code></td><td><code>for</code> or <code>text</code></td><td><code>copy:copied</code> · <code>[copied]</code></td></tr>
+<tr><td><code>mask</code></td><td><code>mask</code> <code>upper</code></td><td><code>mask:changed</code> · <code>[complete]</code> <code>:invalid</code></td></tr>
+<tr><td><code>persist</code></td><td><code>id</code> | <code>name</code> | <code>key</code>, <code>store</code></td><td><code>persist:restored</code> + native <code>input</code>/<code>change</code></td></tr>
+<tr><td><code>sse</code></td><td><code>src</code> <code>events</code> <code>with-credentials</code></td><td><code>sse:received</code> <code>sse:opened</code> <code>sse:errored</code> · <code>[streaming]</code> <code>[error]</code></td></tr>
+<tr><td><code>render</code></td><td><code>template</code> <code>json</code> <code>from</code> <code>event</code> <code>mode</code></td><td><code>render:rendered</code> · <code>[error]</code></td></tr>
+<tr><td><code>html</code></td><td><code>from</code> <code>url</code> <code>event</code> <code>mode</code></td><td><code>html:injected</code> <code>html:errored</code> · <code>[error]</code></td></tr>
 </table>
 
 <h2>sortable</h2>
@@ -257,17 +264,21 @@ el.on('click', fn, { signal })</code></pre>
 
 <h2>Emitted events</h2>
 <table>
-<tr><th>Event</th><th>Source</th><th><code>detail</code></th></tr>
-<tr><td><code>sorted</code></td><td>sortable</td><td><code>{item, from, to}</code> · with a command: <code>{item:null, command}</code></td></tr>
-<tr><td><code>filtered</code></td><td>filter</td><td><code>{shown, total}</code></td></tr>
-<tr><td><code>copied</code></td><td>copy</td><td><code>{text}</code></td></tr>
-<tr><td><code>sse</code></td><td>sse</td><td><code>{data, json, event, id, url}</code></td></tr>
-<tr><td><code>rendered</code></td><td>render</td><td><code>{count, mode, data}</code></td></tr>
-<tr><td><code>injected</code></td><td>html</td><td><code>{count, mode}</code></td></tr>
-<tr><td><code>input change</code></td><td>persist</td><td>Real events, on restore</td></tr>
-<tr><td><code>command</code></td><td>commandfor</td><td><code>e.command</code>, <code>e.source</code></td></tr>
+<tr><th>Event</th><th>Source</th><th><code>detail = { data, meta }</code></th></tr>
+<tr><td><code>sortable:sorted</code></td><td>sortable</td><td><code>data: item</code> · <code>meta: {from, to}</code> · command: <code>meta.command</code></td></tr>
+<tr><td><code>filter:filtered</code></td><td>filter</td><td><code>data: query</code> · <code>meta: {shown, total}</code></td></tr>
+<tr><td><code>sort-table:sorted</code></td><td>sort-table</td><td><code>data: header text</code> · <code>meta: {index, direction}</code></td></tr>
+<tr><td><code>copy:copied</code></td><td>copy</td><td><code>data: text</code></td></tr>
+<tr><td><code>mask:changed</code></td><td>mask</td><td><code>data: value</code> · <code>meta: {complete, valid}</code></td></tr>
+<tr><td><code>persist:restored</code></td><td>persist</td><td><code>data: saved</code> · <code>meta: {key}</code></td></tr>
+<tr><td><code>sse:received</code></td><td>sse</td><td><code>data: json|raw</code> · <code>meta: {raw, event, id, url}</code></td></tr>
+<tr><td><code>sse:opened</code> <code>sse:errored</code></td><td>sse</td><td><code>data: null</code> · <code>meta: {url, readyState?}</code></td></tr>
+<tr><td><code>render:rendered</code></td><td>render</td><td><code>data: input</code> · <code>meta: {count, mode}</code></td></tr>
+<tr><td><code>html:injected</code></td><td>html</td><td><code>data: value</code> · <code>meta: {count, mode}</code></td></tr>
+<tr><td><code>input change</code></td><td>persist</td><td>Real events, in addition to <code>persist:restored</code></td></tr>
+<tr><td><code>command</code></td><td>commandfor</td><td>Native: <code>e.command</code>, <code>e.source</code></td></tr>
 </table>
-<p class="small">There is no <code>onsorted=""</code>: use <code>on:sorted</code>, <code>.on()</code>, or <code>addEventListener</code>.</p>
+<p class="small">There is no <code>onsorted=""</code>: use <code>on:sortable:sorted</code>, <code>.on()</code>, or <code>addEventListener</code>.</p>
 
 <h2>Custom behavior</h2>
 <pre><code>// use/autosize.js → &lt;textarea use="autosize"&gt;
@@ -305,14 +316,14 @@ export default (el, { signal }) =&gt; {
 <tr><td><code>json</code> <code>from</code></td><td>render · inline JSON or selector of JSON text</td></tr>
 <tr><td><code>src</code> <code>events</code> <code>with-credentials</code></td><td>sse · EventSource URL, named events (default <code>message</code>), cookies</td></tr>
 <tr><td><code>from</code> <code>url</code></td><td>html · read a selector or fetch a URL on wire</td></tr>
-<tr><td><code>event</code></td><td>render / html · event to listen to (default <code>sse</code>)</td></tr>
+<tr><td><code>event</code></td><td>render / html · event to listen to (default <code>sse:received</code>)</td></tr>
 <tr><td><code>mode</code></td><td><code>inner</code>/<code>replace</code> (default) · <code>append</code> · <code>prepend</code> · <code>before</code> · <code>after</code></td></tr>
 </table>
 <ul>
 <li><code>render</code> fills <code>{{ dotted.path }}</code> in text and attributes (never as HTML); an array renders the template once per item.</li>
 <li><code>html</code> injects strings or nodes: explicit raw HTML, scripts do not run.</li>
-<li>Triggers: initial attributes · JS (<code>uses.of(el)[0].api.render(data)</code> / <code>.inject(html)</code>) · invokers (<code>command="--render|--html|--clear"</code>) · events (<code>sse</code> or any custom event).</li>
-<li><code>sse</code> emits <code>sse</code> with <code>{ data, json, event, id, url }</code>: the same event feeds <code>render</code> (JSON) and <code>html</code> (raw data). No <code>eval</code> involved.</li>
+<li>Triggers: initial attributes · JS (<code>uses.of(el)[0].api.render(data)</code> / <code>.inject(html)</code>) · invokers (<code>command="--render|--html|--clear"</code>) · events (<code>sse:received</code> or any custom event).</li>
+<li><code>sse</code> emits <code>sse:received</code> with <code>data</code> = parsed JSON or raw text and <code>meta</code> = <code>{ raw, event, id, url }</code>: the same event feeds <code>render</code> (data) and <code>html</code> (meta.raw). No <code>eval</code> involved.</li>
 </ul>
 
 <h2>sfc.js · single-file components (optional)</h2>
@@ -326,11 +337,11 @@ export default (el, { signal }) =&gt; {
 &lt;/define-component&gt;
 
 &lt;define-component src="x-counter.html"&gt;&lt;/define-component&gt;
-&lt;!-- with &lt;html sfc.path="components"&gt; --&gt;
+&lt;!-- with &lt;script src="use/sfc.js" path="my-components"&gt; --&gt;
 &lt;x-counter count="10"&gt;&lt;/x-counter&gt;</code></pre>
 <ul>
 <li>Loaded with its own script tag (it does not need <code>use.js</code>): <code>&lt;define-component&gt;</code> blocks register on load; <code>src</code> takes the tag from the filename.</li>
-<li><code>path</code> on the sfc script tag sets the directory for external files: <code>&lt;script src="use/sfc.js" path="components"&gt;</code> (<code>sfc.path</code> on <code>&lt;html&gt;</code> is a fallback).</li>
+<li><code>path</code> on the sfc script tag sets the directory for external files: <code>&lt;script src="use/sfc.js" path="my-components"&gt;</code> (<code>sfc.path</code> on <code>&lt;html&gt;</code> is a fallback).</li>
 <li>Props: <code>name:string|number|boolean|date|array|object="default"</code>; the element attribute wins over the default.</li>
 <li>The <code>&lt;script&gt;</code> runs once per instance with <code>this</code> = props + <code>el</code>: plain DOM, no reactivity or directives. Optional hooks: <code>onpropchange</code>, <code>onconnected</code>, <code>ondisconnected</code>; <code>this.signal</code> aborts on disconnect.</li>
 <li>API: <code>sfc.define(tag, template)</code> · <code>sfc.register(root)</code>.</li>

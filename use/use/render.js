@@ -6,18 +6,19 @@
  *   <button commandfor="zone" command="--render" json='{"name":"Luis"}'>…</button>
  *
  * Attributes: template (selector; or a <template> child) · json (inline data)
- *   · from (selector of JSON text) · event (default sse) · mode
+ *   · from (selector of JSON text) · event (default sse:received) · mode
  *   (inner|replace|append|prepend|before|after, default inner).
  * Data is an object or an array (one render per item). Template holes are
  * {{ dotted.path }} in text or attributes; values are inserted as text.
- * Emits `rendered` ({ count, mode, data }) and sets [error] on bad JSON.
+ * Fires `render:rendered` with detail = { data, meta: { count, mode } } and
+ * sets [error] on bad JSON.
  * API (handle.api): { render(data, mode?) }
  */
-import { dataOf, emit, fill, parse, swap } from './_swap.js'
+import { dataOf, emit, fill, parse, swap } from './_util.js'
 
 export default (el, { signal }) => {
   const mode = el.getAttribute('mode') ?? 'inner'
-  const event = el.getAttribute('event') ?? 'sse'
+  const event = el.getAttribute('event') ?? 'sse:received'
   const sel = el.getAttribute('template')
   const template = sel ? document.querySelector(sel) : el.querySelector('template')
 
@@ -28,7 +29,7 @@ export default (el, { signal }) => {
     for (const item of list) frag.append(fill(template, item))
     const nodes = swap(el, [...frag.childNodes], m)
     el.removeAttribute('error')
-    emit(el, 'rendered', { count: nodes.length, mode: m, data })
+    emit(el, 'render:rendered', data, { count: nodes.length, mode: m })
     return nodes
   }
 
