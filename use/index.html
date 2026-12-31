@@ -209,7 +209,7 @@
           </div>
 
           <section>
-            <p>Reorders the direct children with mouse, touch or keyboard: <kbd>Space</kbd> grabs, arrows move, <kbd>Space</kbd> drops, <kbd>Esc</kbd> cancels. New children become focusable automatically. It emits <code>sorted</code> with <code>{ item, from, to }</code> (or <code>{ command }</code>).</p>
+            <p>Reorders the direct children with mouse, touch or keyboard: <kbd>Space</kbd> grabs, arrows move, <kbd>Space</kbd> drops, <kbd>Esc</kbd> cancels. New children become focusable automatically. It emits <code>sortable:sorted</code> with <code>{ data: item, meta: { from, to } }</code> (commands: <code>{ data: null, meta: { command } }</code>).</p>
             <div class="demo">
               <ul use="sortable on" on:sortable:sorted="log('sortable:sorted', e.detail.meta.from + ' → ' + e.detail.meta.to)">
                 <li>One</li><li>Two</li><li>Three</li><li>Four</li>
@@ -226,7 +226,7 @@
           </section>
 
           <section>
-            <p>Hides the children of the target that do not match what you type. It ignores accents and case and requires every word. The target is <code>for="#id"</code>; a table filters its rows. It emits <code>filtered</code> with <code>{ shown, total }</code>.</p>
+            <p>Hides the children of the target that do not match what you type. It ignores accents and case and requires every word. The target is <code>for="#id"</code>; a table filters its rows. It emits <code>filter:filtered</code> with <code>{ data: query, meta: { shown, total } }</code>.</p>
             <div class="demo">
               <input use="filter on" for="#filter-list" on:filter:filtered="log('filter:filtered', e.detail.meta.shown + '/' + e.detail.meta.total)" placeholder="Filter… (try «cafe»)" type="search">
               <ul id="filter-list">
@@ -237,7 +237,7 @@
           </section>
 
           <section>
-            <p>Sorts a table by the clicked header. Text uses <code>Intl.Collator</code>; <code>data-type="num"</code> parses numbers with the page locale; <code>data-sort</code> on a cell overrides its text. It sets <code>aria-sort</code> on the active header (the ▲/▼ hook).</p>
+            <p>Sorts a table by the clicked header. Text uses <code>Intl.Collator</code>; <code>data-type="num"</code> parses numbers with the page locale; <code>data-sort</code> on a cell overrides its text. It sets <code>aria-sort</code> (accessibility) and <code>[sorted-by="ascending|descending"]</code> (the public ▲/▼ hook), and emits <code>sort-table:sorted</code> with <code>{ data: header, meta: { index, direction } }</code>.</p>
             <div class="demo">
               <table id="table-demo" use="sort-table">
                 <thead><tr><th>Name</th><th data-type="num">Price (€)</th><th>Date</th></tr></thead>
@@ -255,7 +255,7 @@
           </section>
 
           <section>
-            <p>Copies text to the clipboard. The source is <code>for="#id"</code> (the value or text of that element) or <code>text="…"</code>. It sets <code>[copied]</code> for 1.5 s and emits <code>copied</code>. The Clipboard API needs HTTPS or localhost.</p>
+            <p>Copies text to the clipboard. The source is <code>for="#id"</code> (the value or text of that element) or <code>text="…"</code>. It sets <code>[copied]</code> for 1.5 s and emits <code>copy:copied</code> with <code>{ data: text, meta: {} }</code>. The Clipboard API needs HTTPS or localhost.</p>
             <div class="demo">
               <pre id="code-demo">bun create weblin project &amp;&amp; cd project</pre>
               <div cluster>
@@ -268,7 +268,7 @@
           </section>
 
           <section>
-            <p>Formats an input while you type. <code>0</code> = digit, <code>A</code> = letter, <code>*</code> = either; any other character is literal. It sets <code>maxlength</code>, <code>inputmode</code>, <code>[complete]</code> when every slot is filled and an “Incomplete” custom validity, and it preserves the caret.</p>
+            <p>Formats an input while you type. <code>0</code> = digit, <code>A</code> = letter, <code>*</code> = either; any other character is literal. It sets <code>maxlength</code>, <code>inputmode</code>, <code>[complete]</code> when every slot is filled and an “Incomplete” custom validity, and it preserves the caret. It emits <code>mask:changed</code> with <code>{ data: value, meta: { complete, valid } }</code>.</p>
             <div class="demo">
               <div cluster>
                 <label>Phone <input use="mask" mask="000 00 00 00" size="auto"></label>
@@ -280,7 +280,7 @@
           </section>
 
           <section>
-            <p>Stores state in <code>localStorage</code> (or <code>sessionStorage</code> with <code>store="session"</code>) and restores it on return. Works on fields, forms, <code>&lt;details&gt;</code>, <code>contenteditable</code> and child order. On restore it fires real <code>input</code>/<code>change</code> events, so other behaviors react as if the user had typed.</p>
+            <p>Stores state in <code>localStorage</code> (or <code>sessionStorage</code> with <code>store="session"</code>) and restores it on return. Works on fields, forms, <code>&lt;details&gt;</code>, <code>contenteditable</code> and child order. On restore it emits <code>persist:restored</code> (<code>{ data: saved, meta: { key } }</code>) and fires real <code>input</code>/<code>change</code> events, so other behaviors react as if the user had typed.</p>
             <div class="demo">
               <form id="profile-demo" use="persist">
                 <label>Name <input name="name"></label>
@@ -355,7 +355,7 @@
       <!-- ============================================================ -->
       <section id="data">
         <h2>Data → HTML</h2>
-        <p>Three independent behaviors. They never call each other: they communicate with <strong>DOM events</strong>, exactly like <code>filter</code> emits <code>filtered</code> or <code>sortable</code> emits <code>sorted</code>.</p>
+        <p>Three independent behaviors. They never call each other: they communicate with <strong>DOM events</strong>, exactly like <code>filter</code> emits <code>filter:filtered</code> or <code>sortable</code> emits <code>sortable:sorted</code>.</p>
         <pre><code>server ──EventSource──▶ sse ──"sse:received"──▶ render ──▶ &lt;template&gt; nodes
                                             └────▶ html   ──▶ raw HTML nodes
 
@@ -370,7 +370,7 @@ JS      ──handle.api──────▶ render / html</code></pre>
           </div>
 
           <section>
-            <p><code>sse</code> opens <code>new EventSource(src)</code>. Every message from the server becomes an <code>sse</code> event on the element:</p>
+            <p><code>sse</code> opens <code>new EventSource(src)</code>. Every message from the server becomes an <code>sse:received</code> event on the element:</p>
             <pre><code>el.addEventListener('sse:received', e =&gt; {
   e.detail.data        // parsed JSON, or the raw string
   e.detail.meta.raw    // the raw string from the server
@@ -393,7 +393,7 @@ JS      ──handle.api──────▶ render / html</code></pre>
               <li>Template: <code>template="#selector"</code>, or a <code>&lt;template&gt;</code> child of the element.</li>
               <li>Data: <code>json="…"</code>, <code>from="#json-source"</code>, an event detail, an invoker or the JS API.</li>
               <li>An array renders the template once per item.</li>
-              <li>Emits <code>rendered</code> with <code>{ count, mode, data }</code> and sets <code>[error]</code> on bad JSON.</li>
+              <li>Emits <code>render:rendered</code> with <code>{ data, meta: { count, mode } }</code> and sets <code>[error]</code> on bad JSON.</li>
               <li>API: <code>uses.of(el)[0].api.render(data, mode?)</code>.</li>
             </ul>
             <div class="demo">
@@ -414,7 +414,7 @@ JS      ──handle.api──────▶ render / html</code></pre>
             <p><code>html</code> inserts a string, a node or a node list. It is the explicit raw path: useful for fragments produced by the server, dangerous if the content is not trusted. Scripts inserted this way do not run, but event-handler attributes in the HTML can.</p>
             <ul>
               <li>Sources: <code>from="#id"</code> (reads on wire), <code>url="…"</code> (fetches on wire, abortable), an event, an invoker or the API.</li>
-              <li>Emits <code>injected</code> with <code>{ count, mode }</code> and sets <code>[error]</code> on a failed fetch.</li>
+              <li>Emits <code>html:injected</code> with <code>{ data: value, meta: { count, mode } }</code> and sets <code>[error]</code> on a failed fetch.</li>
               <li>API: <code>uses.of(el)[0].api.inject(value, mode?)</code>.</li>
             </ul>
             <div class="demo">
