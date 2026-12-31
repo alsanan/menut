@@ -153,7 +153,7 @@
 
 &lt;html use="sugar"&gt;   &lt;!-- optional sugar --&gt;</code></pre>
         <p>Behaviors live in <code>use/</code> next to <code>use.js</code>. Each one is imported only once (cached by URL) and runs on the element that declares it:</p>
-        <pre><code>&lt;ul use="sortable on" on:sorted="..."&gt;
+        <pre><code>&lt;ul use="sortable on" on:sortable:sorted="..."&gt;
 &lt;input use="filter mask persist"&gt;</code></pre>
         <p><small>Serve the folder over HTTP: modules do not load from <code>file://</code>.</small></p>
       </section>
@@ -163,7 +163,7 @@
       <!-- ============================================================ -->
       <section id="behaviors">
         <h2>Behaviors</h2>
-        <p>A behavior is an ES module with a default function: <code>(el, { signal }) =&gt; {}</code>. Its <strong>arguments are attributes</strong> on the element, its <strong>output is events</strong>, and its <strong>state is attributes</strong> on the DOM. There is no other API to learn.</p>
+        <p>A behavior is an ES module with a default function: <code>(el, { signal }) =&gt; {}</code>. Its <strong>arguments are attributes</strong> on the element, its <strong>output is events</strong>, and its <strong>state is attributes</strong> on the DOM. There is no other API to learn (except <code>persist</code>, whose state lives in storage).</p>
         <pre><code>export default (el, { signal }) =&gt; {
   // el: the element that has use="my-behavior"
   // signal: aborted when the behavior is unwired
@@ -209,7 +209,7 @@
           </div>
 
           <section>
-            <p>Reorders the direct children with mouse, touch or keyboard: <kbd>Space</kbd> grabs, arrows move, <kbd>Space</kbd> drops, <kbd>Esc</kbd> cancels. New children become focusable automatically. It emits <code>sortable:sorted</code> with <code>{ data: item, meta: { from, to } }</code> (commands: <code>{ data: null, meta: { command } }</code>).</p>
+            <p>Reorders the direct children with mouse, touch or keyboard: <kbd>Space</kbd> grabs, arrows move, <kbd>Space</kbd> drops, <kbd>Esc</kbd> cancels. New children become focusable automatically. It exposes <code>[dragging]</code> on the item being dragged and <code>[grabbed]</code> while it is moved with the keyboard. It emits <code>sortable:sorted</code> with <code>{ data: item, meta: { from, to } }</code> (commands: <code>{ data: null, meta: { command } }</code>).</p>
             <div class="demo">
               <ul use="sortable on" on:sortable:sorted="log('sortable:sorted', e.detail.meta.from + ' → ' + e.detail.meta.to)">
                 <li>One</li><li>Two</li><li>Three</li><li>Four</li>
@@ -383,7 +383,7 @@ JS      ──handle.api──────▶ render / html</code></pre>
             </details>
             <ul>
               <li>Attributes: <code>src</code>, <code>events="message update"</code> (named events to listen to), <code>with-credentials</code>.</li>
-              <li>It sets <code>[streaming]</code> while open, <code>[error]</code> on failure, and emits <code>sse:opened</code> / <code>sse:errored</code>.</li>
+              <li>It sets <code>[streaming]</code> while open, <code>[error]</code> on failure, and emits <code>sse:opened</code> / <code>sse:errored</code> with <code>{ data: null, meta: { url } }</code> (errors add <code>readyState</code> and the native event).</li>
               <li>The browser reconnects automatically; <code>unwire()</code> closes the connection.</li>
               <li><code>EventSource</code> is GET-only and cannot send headers. For POST or auth headers you would need a <code>fetch</code> stream behavior that emits the same events.</li>
             </ul>
@@ -396,7 +396,7 @@ JS      ──handle.api──────▶ render / html</code></pre>
               <li>Template: <code>template="#selector"</code>, or a <code>&lt;template&gt;</code> child of the element.</li>
               <li>Data: <code>json="…"</code>, <code>from="#json-source"</code>, an event detail, an invoker or the JS API.</li>
               <li>An array renders the template once per item.</li>
-              <li>Emits <code>render:rendered</code> with <code>{ data, meta: { count, mode } }</code> and sets <code>[error]</code> on bad JSON.</li>
+              <li>Emits <code>render:rendered</code> with <code>{ data: items, meta: { count, mode } }</code> and sets <code>[error]</code> on bad JSON.</li>
               <li>API: <code>uses.of(el)[0].api.render(data, mode?)</code>.</li>
             </ul>
             <div class="demo">
@@ -520,7 +520,7 @@ JS      ──handle.api──────▶ render / html</code></pre>
             <tr><td><code>uses.ready</code></td><td>Promise of the initial wiring.</td></tr>
             <tr><td><code>uses.define(name, fn)</code></td><td>Registers a behavior without a file.</td></tr>
             <tr><td><code>uses.behaviors</code></td><td><code>Map(name → behavior)</code>.</td></tr>
-            <tr><td><code>uses.of(el)</code></td><td>Active handles: <code>{ name, el, api, active, destroy() }</code>.</td></tr>
+            <tr><td><code>uses.of(el)</code></td><td>Active handles: <code>{ name, el, signal, api, active, destroy() }</code>.</td></tr>
           </tbody>
         </table>
         <p><strong>Cleanup:</strong> a behavior receives <code>{ signal }</code>, an <code>AbortSignal</code> that aborts on <code>unwire()</code>/<code>destroy()</code>. Use it for listeners (<code>addEventListener(…, { signal })</code>), <code>fetch</code> and other cancellable APIs; for timers, observers or connections, listen to its <code>abort</code> event. A behavior may also return a cleanup function (or <code>{ destroy }</code>).</p>

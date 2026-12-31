@@ -85,7 +85,7 @@ use/
 <tr><th>Rule</th><th>Value</th></tr>
 <tr><td>Event name</td><td><code>&lt;behavior&gt;:&lt;event&gt;</code>, past participle for results: <code>sortable:sorted</code>, <code>sse:received</code></td></tr>
 <tr><td>Event detail</td><td><code>{ data, meta }</code> always: <code>data</code> = payload, <code>meta</code> = counters, mode, url, raw…</td></tr>
-<tr><td>State</td><td>Plain attributes: <code>[copied]</code> <code>[streaming]</code> <code>[complete]</code> <code>[error]</code> <code>[sorted-by]</code>. ARIA is additional (<code>aria-sort</code>)</td></tr>
+<tr><td>State</td><td>Plain attributes: <code>[copied]</code> <code>[streaming]</code> <code>[complete]</code> <code>[error]</code> <code>[sorted-by]</code>. ARIA is additional (<code>aria-sort</code>). <code>persist</code> is the exception: its state is in storage</td></tr>
 <tr><td>Modifiers</td><td><code>.modifier</code> (boolean) or <code>.modifier.VALUE</code> (e.g. <code>.debounce.400</code>); JS specs also accept <code>=</code></td></tr>
 </table>
 <p class="small">Exceptions: <code>on</code> emits nothing (it is the raw listener primitive); <code>persist</code> also re-emits native <code>input</code>/<code>change</code>.</p>
@@ -110,7 +110,7 @@ use/
 <tr><th><code>uses.ready</code></th><td>Promise of the initial wiring.</td></tr>
 <tr><th><code>uses.define(name, fn)</code></th><td>Registers a behavior with no file; <code>fn(el, {signal})</code>.</td></tr>
 <tr><th><code>uses.behaviors</code></th><td><code>Map(name → behavior)</code>: introspect or override.</td></tr>
-<tr><th><code>uses.of(el)</code></th><td>Active handles: <code>[{ name, el, api, active, destroy() }]</code>.</td></tr>
+<tr><th><code>uses.of(el)</code></th><td>Active handles: <code>[{ name, el, signal, api, active, destroy() }]</code>.</td></tr>
 <tr><th>Order</th><td>Imports all modules (once, cached by URL), then executes them in DOM order.</td></tr>
 <tr><th>No observers</th><td>For new content, call <code>uses.wire(content)</code>.</td></tr>
 </table>
@@ -198,6 +198,7 @@ el.on('click', fn, { signal })</code></pre>
 &lt;button commandfor="list" command="--shuffle"&gt;</code></pre>
 <ul>
 <li>Direct children; newly added children become focusable automatically.</li>
+<li>State hooks: <code>[dragging]</code> on the dragged item, <code>[grabbed]</code> while moving with the keyboard.</li>
 <li>Mouse, touch, and stylus (5 px threshold); supports lists and grids.</li>
 <li>Keyboard: Space/Enter grabs · Arrow/Home/End moves · Space/Enter drops · Esc cancels.</li>
 <li>Without <code>handle</code>, dragging does not start from fields, buttons, or links.</li>
@@ -277,7 +278,7 @@ el.on('click', fn, { signal })</code></pre>
 <tr><td><code>persist:restored</code></td><td>persist</td><td><code>data: saved</code> · <code>meta: {key}</code></td></tr>
 <tr><td><code>sse:received</code></td><td>sse</td><td><code>data: json|raw</code> · <code>meta: {raw, event, id, url}</code></td></tr>
 <tr><td><code>sse:opened</code> <code>sse:errored</code></td><td>sse</td><td><code>data: null</code> · <code>meta: {url, readyState?}</code></td></tr>
-<tr><td><code>render:rendered</code></td><td>render</td><td><code>data: input</code> · <code>meta: {count, mode}</code></td></tr>
+<tr><td><code>render:rendered</code></td><td>render</td><td><code>data: items</code> · <code>meta: {count, mode}</code></td></tr>
 <tr><td><code>html:injected</code></td><td>html</td><td><code>data: value</code> · <code>meta: {count, mode}</code></td></tr>
 <tr><td><code>input change</code></td><td>persist</td><td>Real events, in addition to <code>persist:restored</code></td></tr>
 <tr><td><code>command</code></td><td>commandfor</td><td>Native: <code>e.command</code>, <code>e.source</code></td></tr>
@@ -329,7 +330,7 @@ export default (el, { signal }) =&gt; {
 <li>Triggers: initial attributes · JS (<code>uses.of(el)[0].api.render(data)</code> / <code>.inject(html)</code>) · invokers (<code>command="--render|--html|--clear"</code>) · events (<code>sse:received</code> or any custom event).</li>
 <li><code>sse</code> emits <code>sse:received</code> with <code>data</code> = parsed JSON or raw text and <code>meta</code> = <code>{ raw, event, id, url }</code>: the same event feeds <code>render</code> (data) and <code>html</code> (meta.raw). No <code>eval</code> involved.</li>
 <li><code>sse:opened</code> / <code>sse:errored</code>: <code>{ data: null, meta: { url } }</code> (errors add <code>readyState</code> and the native <code>event</code>).</li>
-<li><code>render:rendered</code> <code>{ data, meta: { count, mode } }</code> · <code>html:injected</code> <code>{ data: value, meta: { count, mode } }</code> · <code>html:errored</code> <code>{ data: null, meta: { error, url } }</code>.</li>
+<li><code>render:rendered</code> <code>{ data: items, meta: { count, mode } }</code> · <code>html:injected</code> <code>{ data: value, meta: { count, mode } }</code> · <code>html:errored</code> <code>{ data: null, meta: { error, url } }</code>.</li>
 </ul>
 
 <h2>When to use what · limitations</h2>

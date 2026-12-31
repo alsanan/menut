@@ -1,7 +1,7 @@
 /**
  * on — listeners written as attributes, right on the element (locality of behavior).
  *
- *   <ul use="sortable on" on:sorted="save(e.detail)">
+ *   <ul use="sortable on" on:sortable:sorted="save(e.detail.meta)">
  *   <button use="on" on:click.once="alert('hello')">
  *   <div use="on" on:--greet="log(e.source.textContent)">            invoker command
  *   <input use="on" on:input.debounce.400="buscar(this.value)">

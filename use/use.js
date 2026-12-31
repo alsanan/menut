@@ -17,7 +17,7 @@
  *   uses.ready            promise of the initial wiring
  *   uses.define(name, fn) register a behavior without a file
  *   uses.behaviors        Map(name → behavior)
- *   uses.of(el)           active handles: [{ name, el, signal, api, destroy() }]
+ *   uses.of(el)           active handles: [{ name, el, signal, api, active, destroy() }]
  */
 const tag = document.querySelector('script[src*="use.js"]')
 const uses = (window.uses ??= {})

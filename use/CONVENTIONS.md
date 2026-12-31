@@ -36,7 +36,7 @@ Always both keys (`meta` may be `{}`), never ad-hoc top-level keys:
 | `sse:received` | parsed JSON, or the raw string | `{ raw, event, id, url }` |
 | `sse:opened` | `null` | `{ url }` |
 | `sse:errored` | `null` | `{ url, readyState, event }` |
-| `render:rendered` | the input data | `{ count, mode }` |
+| `render:rendered` | items (the data that was rendered) | `{ count, mode }` |
 | `html:injected` | the injected value | `{ count, mode }` |
 
 ## 3. State: plain attributes
@@ -52,6 +52,10 @@ ARIA is **additional**, never the only hook: `sort-table` also sets
 
 Attributes are removed on unwire (through the abort signal). Presence means
 true; a value carries the state when there is more than one.
+
+**Exception:** `persist` keeps its state in `localStorage` / `sessionStorage`
+by design (that is its purpose). It exposes no DOM attribute; a restore is
+announced with `persist:restored` plus the native `input` / `change` events.
 
 ## 4. Modifiers: `.modifier` or `.modifier.VALUE`
 
