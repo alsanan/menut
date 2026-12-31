@@ -30,7 +30,6 @@
 <div id="sandbox"></div>
 
 <script type="module" src="use.js"></script>
-<script src="use/sfc.js"></script>
 <script type="module">
 const out = document.getElementById('out')
 const sandbox = document.getElementById('sandbox')
@@ -392,60 +391,6 @@ await test('sse: EventSource, sse event and close on unwire', async () => {
     eq(el.hasAttribute('streaming'), false, 'no [streaming];')
     box.remove()
   } finally { window.EventSource = Real }
-})
-
-await test('sfc: define + props + script (plain DOM)', async () => {
-  const tpl = document.createElement('template')
-  tpl.setAttribute('msg:string', 'world')
-  tpl.innerHTML = '<p>Hello, <b></b>!</p><script>this.el.querySelector("b").textContent = this.msg<\/script>'
-  sfc.define('x-test-hello', tpl)
-  sfc.define('x-test-hello', tpl)          // idempotent
-  const el = document.createElement('x-test-hello')
-  sandbox.append(el)
-  await tick()
-  eq(el.textContent.trim(), 'Hello, world!', 'default prop;')
-  el.setAttribute('msg', 'uses')
-  eq(el.textContent.trim(), 'Hello, world!', 'no reactivity;')
-  const el2 = document.createElement('x-test-hello')
-  el2.setAttribute('msg', 'uses')
-  sandbox.append(el2)
-  await tick()
-  eq(el2.textContent.trim(), 'Hello, uses!', 'attribute → prop;')
-  el.remove(); el2.remove()
-})
-
-await test('sfc: shadow, prop, onpropchange i signal', async () => {
-  const tpl = document.createElement('template')
-  tpl.setAttribute('shadowrootmode', 'open')
-  tpl.setAttribute('n:number', '1')
-  tpl.innerHTML = '<p><b></b></p><script>const b = this.el.shadowRoot.querySelector("b"); const paint = () => b.textContent = this.n; paint(); this.onpropchange = name => { if (name === "n") paint() }; this.signal.addEventListener("abort", () => this.el.dataset.aborted = "yes")<\/script>'
-  sfc.define('x-test-shadow', tpl)
-  const el = document.createElement('x-test-shadow')
-  el.setAttribute('n', '2')
-  sandbox.append(el)
-  await tick()
-  eq(el.shadowRoot.querySelector('b').textContent, '2', 'prop inicial;')
-  el.setAttribute('n', '5')
-  eq(el.shadowRoot.querySelector('b').textContent, '5', 'onpropchange;')
-  el.remove()
-  eq(el.dataset.aborted, 'yes', 'signal abortat en desconnectar;')
-})
-
-await test('sfc: external component (fetch + define-component src)', async () => {
-  const realFetch = window.fetch
-  window.fetch = async () => new Response('<template msg:string="hi"><p>Hello, <b></b>!</p><script>this.el.querySelector("b").textContent = this.msg<\/script></template>')
-  try {
-    const box = make('<define-component src="x-stub.html"></define-component>')
-    sfc.register(box)
-    for (let i = 0; i < 100 && !customElements.get('x-stub'); i++) await tick(20)
-    ok(customElements.get('x-stub'), 'definition loaded;')
-    const el = document.createElement('x-stub')
-    el.setAttribute('msg', 'external')
-    sandbox.append(el)
-    await tick()
-    eq(el.textContent.replace(/\s+/g, ' ').trim(), 'Hello, external!', 'external render;')
-    el.remove()
-  } finally { window.fetch = realFetch }
 })
 
 const summary = document.getElementById('summary')

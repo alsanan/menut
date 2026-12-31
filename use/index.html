@@ -92,7 +92,6 @@
       <ul>
         <li><a href="#behaviors">Behaviors</a></li>
         <li><a href="#data">Data → HTML</a></li>
-        <li><a href="#sfc">SFC</a></li>
         <li><a href="cheatsheet.html">Cheatsheet</a></li>
         <li><a href="tests.html">Tests</a></li>
       </ul>
@@ -135,7 +134,6 @@
           <a href="#behaviors">Behaviors</a>
           <a href="#invokers">Invokers</a>
           <a href="#data">Data → HTML</a>
-          <a href="#sfc">SFC components</a>
           <a href="#sugar">Sugar</a>
           <a href="#api">JS API</a>
           <a href="#links">References</a>
@@ -152,7 +150,6 @@
         <h2>Installation</h2>
         <p>A single module script. Optional companions are requested with the <code>use</code> attribute of any element (by convention, <code>&lt;html&gt;</code>):</p>
         <pre><code>&lt;script type="module" src="use.js"&gt;&lt;/script&gt;
-&lt;script src="use/sfc.js" path="components"&gt;&lt;/script&gt;
 
 &lt;html use="sugar"&gt;   &lt;!-- optional sugar --&gt;</code></pre>
         <p>Behaviors live in <code>use/</code> next to <code>use.js</code>. Each one is imported only once (cached by URL) and runs on the element that declares it:</p>
@@ -458,37 +455,6 @@ JS      ──handle.api──────▶ render / html</code></pre>
       <hr>
 
       <!-- ============================================================ -->
-      <section id="sfc">
-        <h2>SFC components</h2>
-        <p><code>sfc.js</code> is a minimal, independent loader (3K): <strong>it does not need <code>use.js</code></strong>. Load it with its own script tag and it works with plain HTML and any CSS (for example weblin) for static components:</p>
-        <pre><code>&lt;script src="use/sfc.js" path="my-components"&gt;&lt;/script&gt;</code></pre>
-        <p>A component is a <code>&lt;template&gt;</code> with typed props and a <code>&lt;script&gt;</code> that runs once per instance with <code>this</code> = props + <code>el</code>. No directives or reactivity: plain DOM inside the component, with optional <code>onpropchange</code>/<code>onconnected</code>/<code>ondisconnected</code> hooks and an abort <code>signal</code>.</p>
-        <pre><code>&lt;define-component name="x-greet"&gt;
-  &lt;template who:string="world"&gt;
-    &lt;p&gt;Hello, &lt;b&gt;&lt;/b&gt;!&lt;/p&gt;
-    &lt;script&gt;this.el.querySelector('b').textContent = this.who&lt;/script&gt;
-  &lt;/template&gt;
-&lt;/define-component&gt;
-&lt;x-greet who="uses"&gt;&lt;/x-greet&gt;</code></pre>
-        <p>External files are fetched from the page, or from the <code>path</code> attribute of the sfc script tag (<code>sfc.path</code> on <code>&lt;html&gt;</code> also works as a fallback): <code>&lt;script src="use/sfc.js" path="my-components"&gt;</code> + <code>&lt;define-component src="x-counter.html"&gt;</code>. API: <code>sfc.define(tag, template)</code> · <code>sfc.register(root)</code>.</p>
-        <div class="demo">
-          <define-component name="x-greet">
-            <template who:string="world">
-              <p>Hello, <b class="who"></b>! <button>Count: <span class="n">0</span></button></p>
-              <script>
-                const q = s => this.el.querySelector(s)
-                q('.who').textContent = this.who
-                let n = 0
-                q('button').onclick = () => (q('.n').textContent = ++n)
-              </script>
-            </template>
-          </define-component>
-          <x-greet who="uses"></x-greet>
-        </div>
-      </section>
-
-      <hr>
-
       <!-- ============================================================ -->
       <section id="sugar">
         <h2>Sugar</h2>
@@ -554,12 +520,12 @@ JS      ──handle.api──────▶ render / html</code></pre>
           </article>
           <article>
             <h3>Tests</h3>
-            <p>The browser suite: loader, sugar, behaviors, data and SFC.</p>
+            <p>The browser suite: loader, sugar, behaviors and data.</p>
             <a href="tests.html"><button secondary>Run them →</button></a>
           </article>
           <article>
             <h3>Files</h3>
-            <p><code>use.js</code> · <code>use/sugar.js</code> · <code>use/sfc.js</code> · <code>use/*.js</code></p>
+            <p><code>use.js</code> · <code>use/sugar.js</code> · <code>use/*.js</code></p>
             <p><small>No build, no dependencies.</small></p>
           </article>
         </div>
@@ -604,7 +570,6 @@ JS      ──handle.api──────▶ render / html</code></pre>
     localStorage.setItem('uses-theme', meta.content)
   }
 </script>
-<script src="use/sfc.js"></script>
 <script type="module" src="use.js"></script>
 </body>
 </html>
