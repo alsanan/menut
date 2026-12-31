@@ -371,13 +371,16 @@ JS      ──handle.api──────▶ render / html</code></pre>
 
           <section>
             <p><code>sse</code> opens <code>new EventSource(src)</code>. Every message from the server becomes an <code>sse:received</code> event on the element:</p>
-            <pre><code>el.addEventListener('sse:received', e =&gt; {
+            <details>
+              <summary>Code</summary>
+              <x-code-highlight lang="js">el.addEventListener('sse:received', e => {
   e.detail.data        // parsed JSON, or the raw string
   e.detail.meta.raw    // the raw string from the server
   e.detail.meta.event  // "message", "update"…
   e.detail.meta.id     // last event id
   e.detail.meta.url    // the EventSource URL
-})</code></pre>
+})</x-code-highlight>
+            </details>
             <ul>
               <li>Attributes: <code>src</code>, <code>events="message update"</code> (named events to listen to), <code>with-credentials</code>.</li>
               <li>It sets <code>[streaming]</code> while open, <code>[error]</code> on failure, and emits <code>sse:opened</code> / <code>sse:errored</code>.</li>
@@ -408,6 +411,16 @@ JS      ──handle.api──────▶ render / html</code></pre>
               </div>
               <small>What you see: the initial <code>json</code> renders Ana; the invoker sends a <code>command</code> to the list and it reads <code>json</code> from the button; the API button calls the handle directly. All three end in the same <code>render()</code>.</small>
             </div>
+            <details>
+              <summary>Code</summary>
+              <x-code-highlight lang="html">&lt;template id="row"&gt;&lt;li&gt;&lt;b&gt;{{name}}&lt;/b&gt; &lt;small&gt;{{email}}&lt;/small&gt;&lt;/li&gt;&lt;/template&gt;
+
+&lt;ul id="render-zone" use="render" template="#row" mode="append"
+    json='[{"name":"Ana","email":"ana@example.org"}]'&gt;&lt;/ul&gt;
+
+&lt;button commandfor="render-zone" command="--render"
+        json='{"name":"Luis","email":"luis@example.org"}'&gt;+ via invoker&lt;/button&gt;</x-code-highlight>
+            </details>
           </section>
 
           <section>
@@ -425,6 +438,13 @@ JS      ──handle.api──────▶ render / html</code></pre>
               </div>
               <small>What you see: the zone starts empty. The invoker sends <code>--html</code> with an <code>html</code> attribute; the behavior parses it in a <code>&lt;template&gt;</code> and inserts the nodes.</small>
             </div>
+            <details>
+              <summary>Code</summary>
+              <x-code-highlight lang="html">&lt;div id="html-zone" use="html" mode="append"&gt;&lt;/div&gt;
+
+&lt;button commandfor="html-zone" command="--html"
+        html="&lt;mark&gt;hello from an invoker&lt;/mark&gt;"&gt;HTML via invoker&lt;/button&gt;</x-code-highlight>
+            </details>
           </section>
         </div>
 
@@ -437,6 +457,16 @@ JS      ──handle.api──────▶ render / html</code></pre>
           </button>
           <small>What you see: the button dispatches the exact event shape that <code>sse</code> emits. The element has <code>render</code> and <code>html</code> wired, so the same event produces two things: <code>render</code> uses <code>detail.data</code> for the template, <code>html</code> uses <code>detail.meta.raw</code> as a raw fragment. With a server: <code>&lt;div use="sse render html" src="/events"&gt;</code>.</small>
         </div>
+        <details>
+          <summary>Code</summary>
+          <x-code-highlight lang="js">document.getElementById('sse-zone').dispatchEvent(new CustomEvent('sse:received', {
+  bubbles: true,
+  detail: {
+    data: { name: 'SSE', email: 'sse@example.org' },
+    meta: { raw: '&lt;mark&gt;HTML fragment&lt;/mark&gt;', event: 'message', id: '1', url: 'demo' }
+  }
+}))</x-code-highlight>
+        </details>
 
         <h3>Modes</h3>
         <p>Both <code>render</code> and <code>html</code> accept <code>mode="…"</code> (or a second argument to the API):</p>
@@ -570,6 +600,8 @@ JS      ──handle.api──────▶ render / html</code></pre>
     localStorage.setItem('uses-theme', meta.content)
   }
 </script>
+<define-component src="x-code-highlight.html"></define-component>
+<script src="https://weblin.org/components/sfc.js" path="https://weblin.org/components"></script>
 <script type="module" src="use.js"></script>
 </body>
 </html>
